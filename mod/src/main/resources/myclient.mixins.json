@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "package": "dev.myclient.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "CameraMixin", "EntityMixin", "FogRendererMixin", "GameRendererMixin", "HeldItemRendererMixin",
+    "LivingEntityMixin", "LivingEntityRendererMixin", "MinecraftClientMixin", "ParticleManagerMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}
