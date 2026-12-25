@@ -39,7 +39,7 @@ jobs:
           mkdir -p out/screenshots
           cp build.log test.log out/ 2>/dev/null || true
           cp mod/build/libs/*.jar out/ 2>/dev/null || true
-          find mod/build -path '*screenshots*' -name '*.png' -exec cp {} out/screenshots/ \;
+          find mod/build -path '*screenshots*' -name '*.png' -exec cp {} out/screenshots/ \; || true
           echo "commit=$GITHUB_SHA build=${{ steps.build.outcome }} test=${{ steps.test.outcome }}" > out/status.txt
           cd out
           git init -q -b build
