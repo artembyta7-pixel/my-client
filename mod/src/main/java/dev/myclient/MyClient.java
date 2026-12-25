@@ -6,7 +6,11 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.util.InputUtil;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.option.CloudRenderMode;
+import net.minecraft.client.option.SimpleOption;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.minecraft.util.ActionResult;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.util.Identifier;
@@ -14,18 +18,26 @@ import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public final class MyClient implements ClientModInitializer {
     public static final Logger LOG = LoggerFactory.getLogger("myclient");
 
     private boolean menuKeyWasDown;
-    private ClientWorld weatherWorld;
-    private float rainBefore, thunderBefore;
     private boolean nightVisionAdded;
 
     @Override
     public void onInitializeClient() {
         Modules.load();
         HudElementRegistry.addLast(Identifier.of("myclient", "hud"), (context, counter) -> Hud.render(context));
+        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (context, counter) -> {
+            if (!Hud.crosshair(context)) vanilla.render(context, counter);
+        });
+        AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
+            if (world.isClient()) Effects.hit(entity);
+            return ActionResult.PASS;
+        });
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
     }
 
@@ -41,35 +53,34 @@ public final class MyClient implements ClientModInitializer {
         menuKeyWasDown = down;
 
         if (client.world == null || client.player == null) {
-            weatherWorld = null;
             nightVisionAdded = false;
             return;
         }
-        if (Modules.on("time")) {
-            long[] times = {500, 6000, 12500, 18000};
-            ((ClientWorld.Properties) client.world.getLevelProperties())
-                    .setTimeOfDay(times[(int) Modules.num("time", "when")]);
-        }
-        weather(client.world);
+        Effects.tick(client);
+        optimize(client);
         nightVision(client);
     }
 
-    private void weather(ClientWorld world) {
-        if (Modules.on("weather")) {
-            if (weatherWorld != world) {
-                weatherWorld = world;
-                rainBefore = world.getRainGradient(1f);
-                thunderBefore = world.getThunderGradient(1f);
-            }
-            int kind = (int) Modules.num("weather", "kind");
-            world.setRainGradient(kind >= 1 ? 1f : 0f);
-            world.setThunderGradient(kind == 2 ? 1f : 0f);
-        } else if (weatherWorld != null) {
-            if (weatherWorld == world) {
-                world.setRainGradient(rainBefore);
-                world.setThunderGradient(thunderBefore);
-            }
-            weatherWorld = null;
+    private final Map<String, Object> saved = new HashMap<>();
+
+    /** Меняет настройку игры, пока функция включена, и возвращает прежнюю после выключения. */
+    @SuppressWarnings("unchecked")
+    private <T> void override(String id, SimpleOption<T> option, T value) {
+        if (Modules.on(id)) {
+            saved.putIfAbsent(id, option.getValue());
+            if (!option.getValue().equals(value)) option.setValue(value);
+        } else if (saved.containsKey(id)) {
+            option.setValue((T) saved.remove(id));
+        }
+    }
+
+    private void optimize(MinecraftClient client) {
+        override("opt_shadows", client.options.getEntityShadows(), false);
+        override("opt_entities", client.options.getEntityDistanceScaling(), Modules.num("opt_entities", "percent") / 100.0);
+        override("opt_clouds", client.options.getCloudRenderMode(), CloudRenderMode.OFF);
+        if (Modules.on("opt_rain")) {
+            client.world.setRainGradient(0f);
+            client.world.setThunderGradient(0f);
         }
     }
 

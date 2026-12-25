@@ -4,7 +4,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "CameraMixin", "EntityMixin", "FogRendererMixin", "GameRendererMixin", "HeldItemRendererMixin",
-    "LivingEntityMixin", "LivingEntityRendererMixin", "MinecraftClientMixin", "ParticleManagerMixin"
+    "LivingEntityMixin", "LivingEntityRendererMixin", "MinecraftClientMixin", "MobEntityRendererMixin", "ScreenMixin", "SkyRenderingMixin", "TitleScreenMixin", "ParticleManagerMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

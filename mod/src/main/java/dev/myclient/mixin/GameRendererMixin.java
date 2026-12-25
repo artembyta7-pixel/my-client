@@ -6,6 +6,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.util.math.MatrixStack;
+import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -25,6 +26,13 @@ public class GameRendererMixin {
             fov /= (float) Modules.num("zoom", "power");
         }
         cir.setReturnValue(Math.min(170f, fov));
+    }
+
+    @Inject(method = "getBasicProjectionMatrix", at = @At("RETURN"))
+    private void myclient$aspect(float fov, CallbackInfoReturnable<Matrix4f> cir) {
+        if (Modules.on("aspect")) {
+            cir.getReturnValue().m00(cir.getReturnValue().m00() * (float) Modules.num("aspect", "stretch"));
+        }
     }
 
     @Inject(method = "bobView", at = @At("HEAD"), cancellable = true)
