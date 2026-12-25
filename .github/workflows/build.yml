@@ -20,6 +20,10 @@ jobs:
           gradle-version: '9.9.4'
       - name: Графика для проверки
         run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri
+      - name: Номер сборки названий
+        run: |
+          v=$(curl -sSf https://meta.fabricmc.net/v2/versions/yarn/1.21.11 | jq -r '.[0].version')
+          echo "ORG_GRADLE_PROJECT_yarn_mappings=$v" >> "$GITHUB_ENV"
       - name: Сборка
         id: build
         working-directory: mod
