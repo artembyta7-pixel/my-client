@@ -16,40 +16,65 @@ import java.util.Map;
 
 public final class Modules {
     private static final Map<String, Module> ALL = new LinkedHashMap<>();
-    public static final String[] COLOR_NAMES = {"Белый", "Голубой", "Фиолетовый", "Зелёный", "Жёлтый", "Красный", "Розовый"};
-    private static final int[] COLORS = {0xFFFFFF, 0x4FD6FF, 0x9B7BFF, 0x5CF08A, 0xFFD84F, 0xFF5C6C, 0xFF8FD0};
+    public static final String[] COLOR_NAMES = {"Белый", "Голубой", "Фиолетовый", "Зелёный", "Жёлтый", "Красный", "Розовый", "Синий", "Радуга"};
+    private static final int[] COLORS = {0xFFFFFF, 0x4FD6FF, 0x9B7BFF, 0x5CF08A, 0xFFD84F, 0xFF5C6C, 0xFF8FD0, 0x3D7BFF};
 
     static {
         add(new Module("air", "Частицы в воздухе", "Летают вокруг вас", Category.EFFECTS, false)
                 .choice("kind", "Вид", 0, "Звёздочки", "Снежинки", "Сердечки", "Огоньки")
                 .slider("amount", "Количество", 1, 10, 1, 4)
-                .choice("color", "Цвет огоньков", 0, COLOR_NAMES));
-        add(new Module("jump", "Круги от прыжка", "Кольцо под ногами", Category.EFFECTS, false)
-                .choice("color", "Цвет", 0, COLOR_NAMES)
+                .choice("color", "Цвет огоньков", 7, COLOR_NAMES));
+        add(new Module("jump", "Круги от прыжка", "Светящееся кольцо", Category.EFFECTS, false)
+                .choice("color", "Цвет", 7, COLOR_NAMES)
                 .slider("size", "Размер", 0.5, 3, 0.25, 1.5));
+        add(new Module("ring", "Кольцо у цели", "Кого вы ударили", Category.EFFECTS, false)
+                .choice("color", "Цвет", 7, COLOR_NAMES));
         add(new Module("hit", "Частицы ударов", "Вспышка при ударе", Category.EFFECTS, false)
                 .choice("kind", "Вид", 0, "Звёздочки", "Крит", "Сердечки")
                 .slider("amount", "Количество", 4, 40, 2, 16));
-        add(new Module("trail", "След за игроком", "Виден от третьего лица", Category.EFFECTS, false)
+        add(new Module("marker", "Маркер попадания", "Крестик у прицела", Category.EFFECTS, false)
                 .choice("color", "Цвет", 0, COLOR_NAMES));
-        add(new Module("hands", "Свои руки", "Положение и размер", Category.EFFECTS, false)
-                .slider("x", "Вбок", -1, 1, 0.05, 0)
-                .slider("y", "Вверх", -1, 1, 0.05, 0)
-                .slider("z", "Вперёд", -1, 1, 0.05, 0)
-                .slider("scale", "Размер", 0.3, 1.5, 0.05, 0.8));
-        add(new Module("swing", "Анимация удара", "Скорость взмаха", Category.EFFECTS, false)
-                .slider("ticks", "Длительность взмаха", 3, 20, 1, 12));
+        add(new Module("block", "Подсветка блока", "Куда вы смотрите", Category.EFFECTS, false)
+                .choice("color", "Цвет", 7, COLOR_NAMES)
+                .slider("fill", "Заливка, %", 0, 80, 5, 25));
 
+        add(new Module("hands", "Свои руки", "Тяните мышкой", Category.PLAYER, false)
+                .slider("x", "Вбок", -1.5, 1.5, 0.01, 0)
+                .slider("y", "Вверх", -1.5, 1.5, 0.01, 0)
+                .slider("z", "Вперёд", -1.5, 1.5, 0.01, 0)
+                .slider("scale", "Размер", 0.3, 1.8, 0.01, 0.8)
+                .slider("rx", "Наклон", -180, 180, 1, 0)
+                .slider("ry", "Поворот", -180, 180, 1, 0)
+                .slider("rz", "Крен", -180, 180, 1, 0));
+        add(new Module("swing", "Анимация удара", "Стиль и скорость", Category.PLAYER, false)
+                .choice("style", "Стиль", 1, "Обычный", "Рубящий", "Тычок", "Вращение")
+                .slider("ticks", "Длительность взмаха", 3, 20, 1, 10));
+        add(new Module("hat", "Китайская шляпа", "Видна от 3 лица", Category.PLAYER, false)
+                .choice("color", "Цвет", 8, COLOR_NAMES));
+        add(new Module("trail", "След за игроком", "Виден от 3 лица", Category.PLAYER, false)
+                .choice("color", "Цвет", 7, COLOR_NAMES));
 
-
-        add(new Module("sky", "Цвет неба", "Любой оттенок", Category.SKY, false)
+        add(new Module("sky", "Цвет неба", "Любой оттенок", Category.WORLD, false)
                 .slider("r", "Красный", 0, 255, 5, 0)
                 .slider("g", "Зелёный", 0, 255, 5, 0)
                 .slider("b", "Синий", 0, 255, 5, 0)
                 .choice("stars", "Звёзды на небе", 1, "Нет", "Да"));
-        add(new Module("light", "Яркость", "Видно в темноте", Category.SKY, true));
-        add(new Module("particles", "Частицы игры", "Сколько показывать", Category.SKY, false)
+        add(new Module("light", "Яркость", "Видно в темноте", Category.WORLD, true));
+        add(new Module("particles", "Частицы игры", "Сколько показывать", Category.WORLD, false)
                 .slider("percent", "Частиц, %", 0, 100, 5, 30));
+
+        add(new Module("watermark", "Водяной знак", "FPS, пинг, время", Category.HUD, false));
+        add(new Module("modules", "Список функций", "Что включено", Category.HUD, false));
+        add(new Module("target", "Цель", "Здоровье и броня", Category.HUD, false));
+        add(new Module("keys", "Клавиши", "WASD и мышь", Category.HUD, false));
+        add(new Module("armor", "Броня", "Прочность", Category.HUD, false));
+        add(new Module("potions", "Эффекты зелий", "Список и время", Category.HUD, false));
+        add(new Module("coords", "Координаты", "Где вы", Category.HUD, false));
+        add(new Module("crosshair", "Свой прицел", "Живой, плавный", Category.HUD, false)
+                .choice("color", "Цвет", 0, COLOR_NAMES)
+                .slider("size", "Длина", 2, 10, 1, 4)
+                .slider("gap", "Зазор", 0, 8, 1, 2)
+                .choice("dot", "Точка в центре", 1, "Нет", "Да"));
 
         add(new Module("fov", "Угол обзора", "Свой FOV", Category.CAMERA, false)
                 .slider("value", "Угол обзора", 30, 130, 1, 90));
@@ -61,25 +86,6 @@ public final class Modules {
         add(new Module("no_hurt", "Без тряски", "При получении урона", Category.CAMERA, false));
         add(new Module("third", "Дальность камеры", "Вид от третьего лица", Category.CAMERA, false)
                 .slider("distance", "Расстояние", 2, 16, 0.5, 6));
-
-
-        add(new Module("clock", "Часы", "Настоящее время", Category.HUD, false));
-        add(new Module("session", "Время в игре", "Сколько вы играете", Category.HUD, false));
-        add(new Module("biome", "Биом и свет", "Где вы стоите", Category.HUD, false));
-        add(new Module("ping", "Пинг", "Задержка сервера", Category.HUD, false));
-        add(new Module("death", "Метка смерти", "Где вы погибли", Category.HUD, false));
-        add(new Module("held", "Предмет в руке", "Прочность и запас", Category.HUD, false));
-        add(new Module("watermark", "Водяной знак", "MY CLIENT и FPS", Category.HUD, false));
-        add(new Module("target", "Цель", "Здоровье и броня", Category.HUD, false));
-        add(new Module("keys", "Клавиши", "WASD и мышь", Category.HUD, false));
-        add(new Module("potions", "Эффекты зелий", "Список и время", Category.HUD, false));
-        add(new Module("armor", "Броня", "Прочность", Category.HUD, false));
-        add(new Module("coords", "Координаты", "Где вы", Category.HUD, false));
-        add(new Module("crosshair", "Свой прицел", "Вместо обычного", Category.HUD, false)
-                .choice("color", "Цвет", 0, COLOR_NAMES)
-                .slider("size", "Длина", 2, 10, 1, 4)
-                .slider("gap", "Зазор", 0, 8, 1, 2)
-                .choice("dot", "Точка в центре", 1, "Нет", "Да"));
 
         add(new Module("opt_shadows", "Без теней существ", "Меньше нагрузка", Category.SPEED, false));
         add(new Module("opt_entities", "Ближняя прорисовка", "Дальних существ не видно", Category.SPEED, false)
@@ -120,7 +126,22 @@ public final class Modules {
 
     public static double num(String id, String key) { return ALL.get(id).num(key); }
 
-    public static int color(int index) { return COLORS[Math.floorMod(index, COLORS.length)]; }
+    /** Цвет из настройки функции. shift сдвигает радугу вдоль фигуры. */
+    public static int rgb(String id, float shift) {
+        int index = (int) num(id, "color");
+        if (index < COLORS.length) return COLORS[Math.max(0, index)];
+        float hue = (System.currentTimeMillis() % 4000) / 4000f + shift;
+        return java.awt.Color.HSBtoRGB(hue - (float) Math.floor(hue), 0.55f, 1f) & 0xFFFFFF;
+    }
+
+    public static int rgb(String id) { return rgb(id, 0); }
+
+    /** Переливы от голубого к синему для списка функций. */
+    static int gradient(int row) {
+        float t = (float) (0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 500.0 - row * 0.5));
+        int r = (int) (0x2C + (0x8F - 0x2C) * t), g = (int) (0x6A + (0xD0 - 0x6A) * t);
+        return (r << 16) | (g << 8) | 0xFF;
+    }
 
     private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("myclient.json"); }
 
@@ -131,7 +152,8 @@ public final class Modules {
             if (root.has("layout")) {
                 for (var at : root.getAsJsonObject("layout").entrySet()) {
                     var pair = at.getValue().getAsJsonArray();
-                    Layout.SAVED.put(at.getKey(), new float[]{pair.get(0).getAsFloat(), pair.get(1).getAsFloat()});
+                    Layout.SAVED.put(at.getKey(), new float[]{pair.get(0).getAsFloat(), pair.get(1).getAsFloat(),
+                            pair.size() > 2 ? pair.get(2).getAsFloat() : 1f});
                 }
             }
             for (Module m : ALL.values()) {
@@ -159,6 +181,7 @@ public final class Modules {
             var pair = new com.google.gson.JsonArray();
             pair.add(at[0]);
             pair.add(at[1]);
+            pair.add(at[2]);
             layout.add(id, pair);
         });
         root.add("layout", layout);

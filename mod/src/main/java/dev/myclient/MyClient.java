@@ -9,6 +9,7 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.option.CloudRenderMode;
 import net.minecraft.client.option.SimpleOption;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.util.ActionResult;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -35,9 +36,13 @@ public final class MyClient implements ClientModInitializer {
             if (!Hud.crosshair(context)) vanilla.render(context, counter);
         });
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
-            if (world.isClient()) Effects.hit(entity);
+            if (world.isClient()) {
+                Effects.hit(entity);
+                World3D.hit(entity);
+            }
             return ActionResult.PASS;
         });
+        WorldRenderEvents.END_EXTRACTION.register(context -> World3D.draw());
         Editor.register();
         TitleMenu.register();
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);

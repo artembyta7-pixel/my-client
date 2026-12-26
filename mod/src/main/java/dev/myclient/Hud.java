@@ -8,192 +8,250 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
-import net.minecraft.util.math.BlockPos;
 
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
-/** Элементы на экране. Каждый можно перетащить, открыв чат. */
+/** Стеклянные элементы на экране. Открыв чат, их можно двигать и менять размер. */
 final class Hud {
-    private static final long STARTED = System.currentTimeMillis();
+    private static final int WHITE = 0xFFFFFFFF, MUTED = 0xFFAFC0E8;
+    private static LivingEntity shownTarget;
 
     private Hud() {}
 
+    private interface Content { void draw(); }
+
+    private static MinecraftClient mc() { return MinecraftClient.getInstance(); }
+
+    private static int width(String s) { return mc().textRenderer.getWidth(Ui.text(s)); }
+
+    private static void text(DrawContext g, String s, int x, int y, int color) {
+        g.drawText(mc().textRenderer, Ui.text(s), x, y, color, false);
+    }
+
+    /**
+     * Ставит элемент на место, плавно показывает и рисует содержимое в его собственных координатах.
+     * glass — подложить общую стеклянную панель.
+     */
+    private static void element(DrawContext g, String id, int defaultX, int defaultY, int w, int h,
+                                boolean visible, boolean glass, Content content) {
+        float shown = Anim.to("hud." + id, visible ? 1f : 0f, 14f, 0f);
+        if (shown < 0.03f) return;
+        float scale = Layout.scale(id);
+        int sw = g.getScaledWindowWidth(), sh = g.getScaledWindowHeight();
+        int[] at = Layout.place(id, defaultX, defaultY, Math.round(w * scale), Math.round(h * scale), sw, sh);
+        float x = Anim.to("x." + id, at[0], 30f), y = Anim.to("y." + id, at[1], 30f);
+        float size = Anim.to("s." + id, scale, 20f);
+        float grow = size * (0.85f + 0.15f * shown);
+        x += w * (size - grow) / 2;
+        y += h * (size - grow) / 2;
+        if (glass) Glass.panel(g, x, y, w * grow, h * grow, 7 * grow, shown);
+        // Пока элемент проявляется, видно только стекло: текст появляется следом.
+        if (shown < 0.5f) return;
+        g.getMatrices().pushMatrix();
+        g.getMatrices().translate(x, y);
+        g.getMatrices().scale(grow, grow);
+        content.draw();
+        g.getMatrices().popMatrix();
+    }
+
     static void render(DrawContext g) {
-        MinecraftClient client = MinecraftClient.getInstance();
+        MinecraftClient client = mc();
         Layout.RECTS.clear();
-        if (client.player == null || client.options.hudHidden) return;
+        if (client.player == null || client.options.hudHidden || client.currentScreen instanceof MenuScreen) return;
         boolean editing = client.currentScreen instanceof ChatScreen;
-        int y = 4;
-        for (String id : new String[]{"watermark", "coords", "clock", "session", "biome", "ping", "death", "held"}) {
-            if (!Modules.on(id)) continue;
-            String text = line(client, id);
-            if (text == null) {
-                if (!editing) continue;
-                text = Modules.get(id).name;
-            }
-            label(g, id, 4, y, Ui.text(text));
-            y += 17;
-        }
-        if (Modules.on("armor")) armor(g, client, editing, y);
-        if (Modules.on("potions")) potions(g, client, editing);
-        if (Modules.on("keys")) keys(g, client);
-        if (Modules.on("target")) target(g, client, editing);
+        int sw = g.getScaledWindowWidth(), sh = g.getScaledWindowHeight();
+        watermark(g, client);
+        coords(g, client);
+        modules(g, sw);
+        keys(g, client, sw, sh);
+        armor(g, client, editing, sw, sh);
+        potions(g, client, editing);
+        target(g, client, editing, sw, sh);
+        hitMarker(g);
     }
 
-    private static String line(MinecraftClient client, String id) {
+    private static void watermark(DrawContext g, MinecraftClient client) {
+        PlayerListEntry entry = client.getNetworkHandler() == null ? null
+                : client.getNetworkHandler().getPlayerListEntry(client.player.getUuid());
+        LocalTime now = LocalTime.now();
+        String info = client.getCurrentFps() + " FPS  ·  " + (entry == null ? 0 : entry.getLatency()) + " мс  ·  "
+                + String.format("%02d:%02d", now.getHour(), now.getMinute());
+        String name = "Moon Visuals";
+        int w = 24 + width(name) + 12 + width(info) + 9;
+        element(g, "watermark", 5, 5, w, 19, Modules.on("watermark"), true, () -> {
+            Draw.moon(g, 13, 9.5f, 6, 0xFF8FC2FF);
+            text(g, name, 23, 6, WHITE);
+            g.fill(23 + width(name) + 5, 5, 23 + width(name) + 6, 14, 0x50FFFFFF);
+            text(g, info, 23 + width(name) + 12, 6, MUTED);
+        });
+    }
+
+    private static void coords(DrawContext g, MinecraftClient client) {
         var p = client.player;
-        return switch (id) {
-            case "watermark" -> "MY CLIENT  |  " + client.getCurrentFps() + " FPS";
-            case "coords" -> {
-                String[] facing = {"юг", "запад", "север", "восток"};
-                int dir = Math.floorMod(Math.round(p.getYaw() / 90f), 4);
-                yield String.format("X %.0f  Y %.0f  Z %.0f  (%s)", p.getX(), p.getY(), p.getZ(), facing[dir]);
-            }
-            case "clock" -> "Время " + String.format("%02d:%02d", LocalTime.now().getHour(), LocalTime.now().getMinute());
-            case "session" -> {
-                long seconds = (System.currentTimeMillis() - STARTED) / 1000;
-                yield String.format("В игре %d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60);
-            }
-            case "biome" -> {
-                BlockPos pos = p.getBlockPos();
-                String biome = client.world.getBiome(pos).getKey()
-                        .map(key -> Text.translatable("biome." + key.getValue().getNamespace() + "." + key.getValue().getPath()).getString())
-                        .orElse("?");
-                yield biome + "  |  свет " + client.world.getLightLevel(pos);
-            }
-            case "ping" -> {
-                PlayerListEntry entry = client.getNetworkHandler() == null ? null
-                        : client.getNetworkHandler().getPlayerListEntry(p.getUuid());
-                yield entry == null ? null : "Пинг " + entry.getLatency() + " мс";
-            }
-            case "death" -> p.getLastDeathPos()
-                    .map(d -> "Смерть: " + d.pos().getX() + " " + d.pos().getY() + " " + d.pos().getZ()
-                            + (d.dimension() == client.world.getRegistryKey()
-                            ? "  (" + (int) Math.sqrt(d.pos().getSquaredDistance(p.getBlockPos())) + " м)" : ""))
-                    .orElse(null);
-            case "held" -> {
-                ItemStack stack = p.getMainHandStack();
-                if (stack.isEmpty()) yield null;
-                if (stack.getMaxDamage() > 0) {
-                    yield "Прочность " + (stack.getMaxDamage() - stack.getDamage()) + " / " + stack.getMaxDamage();
-                }
-                yield "Всего в инвентаре: " + p.getInventory().count(stack.getItem());
-            }
-            default -> null;
-        };
+        String[] facing = {"юг", "запад", "север", "восток"};
+        String s = String.format("X %.0f   Y %.0f   Z %.0f   %s", p.getX(), p.getY(), p.getZ(),
+                facing[Math.floorMod(Math.round(p.getYaw() / 90f), 4)]);
+        element(g, "coords", 5, 28, width(s) + 16, 19, Modules.on("coords"), true, () -> text(g, s, 8, 6, WHITE));
     }
 
-    private static void label(DrawContext g, String id, int dx, int dy, Text text) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        int w = client.textRenderer.getWidth(text) + 10;
-        int[] at = Layout.place(id, dx, dy, w, 15, g.getScaledWindowWidth(), g.getScaledWindowHeight());
-        Draw.round(g, at[0], at[1], w, 15, 5, 0x90000000);
-        g.drawTextWithShadow(client.textRenderer, text, at[0] + 5, at[1] + 4, 0xFFFFFFFF);
+    /** Список включённых функций справа сверху. */
+    private static void modules(DrawContext g, int sw) {
+        List<Module> list = new ArrayList<>();
+        for (Module m : Modules.all()) if (m.enabled && m.category != Module.Category.HUD) list.add(m);
+        list.sort(Comparator.comparingInt((Module m) -> -width(m.name)));
+        int w = 40;
+        for (Module m : list) w = Math.max(w, width(m.name) + 16);
+        int h = Math.max(1, list.size()) * 12 + 6, total = w;
+        element(g, "modules", sw - w - 5, 5, w, h, Modules.on("modules") && !list.isEmpty(), true, () -> {
+            for (int i = 0; i < list.size(); i++) {
+                int color = 0xFF000000 | Modules.gradient(i);
+                text(g, list.get(i).name, total - 9 - width(list.get(i).name), 5 + i * 12, WHITE);
+                Draw.round(g, total - 5, 4 + i * 12, 2, 10, 1, color);
+            }
+        });
     }
 
-    private static void armor(DrawContext g, MinecraftClient client, boolean editing, int dy) {
+    private static void keys(DrawContext g, MinecraftClient client, int sw, int sh) {
+        var o = client.options;
+        element(g, "keys", sw - 75, sh - 104, 70, 93, Modules.on("keys"), false, () -> {
+            key(g, "w", "W", 24, 0, 22, 22, o.forwardKey.isPressed());
+            key(g, "a", "A", 0, 24, 22, 22, o.leftKey.isPressed());
+            key(g, "s", "S", 24, 24, 22, 22, o.backKey.isPressed());
+            key(g, "d", "D", 48, 24, 22, 22, o.rightKey.isPressed());
+            key(g, "l", "ЛКМ", 0, 48, 34, 22, o.attackKey.isPressed());
+            key(g, "r", "ПКМ", 36, 48, 34, 22, o.useKey.isPressed());
+            key(g, "j", "━━", 0, 72, 70, 20, o.jumpKey.isPressed());
+        });
+    }
+
+    private static void key(DrawContext g, String id, String label, int x, int y, int w, int h, boolean down) {
+        float press = Anim.to("key." + id, down ? 1f : 0f, 25f, 0f);
+        float in = press * 1.2f;
+        // Стекло рисуется в координатах экрана, поэтому переводим клавишу туда сами.
+        var m = g.getMatrices();
+        float scale = m.m00(), sx = m.m20() + (x + in) * scale, sy = m.m21() + (y + in) * scale;
+        m.pushMatrix();
+        m.identity();
+        Glass.panel(g, sx, sy, (w - in * 2) * scale, (h - in * 2) * scale, 6 * scale, 1f);
+        if (press > 0.02f) Glass.panel(g, sx, sy, (w - in * 2) * scale, (h - in * 2) * scale, 6 * scale, press, true);
+        m.popMatrix();
+        text(g, label, x + (w - width(label)) / 2, y + (h - 8) / 2, WHITE);
+    }
+
+    private static void armor(DrawContext g, MinecraftClient client, boolean editing, int sw, int sh) {
         List<ItemStack> worn = new ArrayList<>();
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             ItemStack stack = client.player.getEquippedStack(slot);
             if (!stack.isEmpty()) worn.add(stack);
         }
-        if (worn.isEmpty()) {
-            if (editing) label(g, "armor", 4, dy, Ui.text("Броня"));
-            return;
-        }
-        int[] at = Layout.place("armor", 4, dy, 56, worn.size() * 20, g.getScaledWindowWidth(), g.getScaledWindowHeight());
-        Draw.round(g, at[0], at[1], 56, worn.size() * 20, 6, 0x90000000);
-        int y = at[1] + 2;
-        for (ItemStack stack : worn) {
-            g.drawItem(stack, at[0] + 2, y);
-            if (stack.getMaxDamage() > 0) {
-                int percent = 100 * (stack.getMaxDamage() - stack.getDamage()) / stack.getMaxDamage();
-                int color = percent > 50 ? 0xFF5CF08A : percent > 20 ? 0xFFFFD84F : 0xFFFF5C6C;
-                g.drawTextWithShadow(client.textRenderer, percent + "%", at[0] + 22, y + 4, color);
+        int w = Math.max(1, worn.size()) * 24 + 8;
+        boolean visible = Modules.on("armor") && (!worn.isEmpty() || editing);
+        element(g, "armor", sw / 2 + 96, sh - 40, worn.isEmpty() ? width("Броня") + 16 : w, 34, visible, true, () -> {
+            if (worn.isEmpty()) text(g, "Броня", 8, 13, WHITE);
+            int x = 4;
+            for (ItemStack stack : worn) {
+                g.drawItem(stack, x + 4, 5);
+                if (stack.getMaxDamage() > 0) {
+                    float share = 1f - (float) stack.getDamage() / stack.getMaxDamage();
+                    int color = share > 0.5f ? 0xFF4ADE9A : share > 0.2f ? 0xFFFFD84F : 0xFFFF5C6C;
+                    Draw.round(g, x + 3, 25, 18, 3, 1, 0x50FFFFFF);
+                    Draw.round(g, x + 3, 25, Math.max(2, Math.round(18 * share)), 3, 1, color);
+                }
+                x += 24;
             }
-            y += 20;
-        }
+        });
     }
 
     private static void potions(DrawContext g, MinecraftClient client, boolean editing) {
-        List<Text> lines = new ArrayList<>();
+        List<String[]> lines = new ArrayList<>();
         for (var effect : client.player.getStatusEffects()) {
             String time = effect.isInfinite() ? "∞"
                     : String.format("%d:%02d", effect.getDuration() / 1200, effect.getDuration() / 20 % 60);
-            lines.add(Text.translatable(effect.getTranslationKey())
-                    .append(effect.getAmplifier() > 0 ? " " + (effect.getAmplifier() + 1) : "")
-                    .append("  " + time).setStyle(Ui.STYLE));
+            String name = Text.translatable(effect.getTranslationKey()).getString()
+                    + (effect.getAmplifier() > 0 ? " " + (effect.getAmplifier() + 1) : "");
+            lines.add(new String[]{name, time});
         }
-        if (lines.isEmpty()) {
-            if (!editing) return;
-            lines.add(Ui.text("Эффекты зелий"));
-        }
+        boolean visible = Modules.on("potions") && (!lines.isEmpty() || editing);
+        if (lines.isEmpty()) lines.add(new String[]{"Эффекты зелий", ""});
         int w = 0;
-        for (Text line : lines) w = Math.max(w, client.textRenderer.getWidth(line) + 10);
-        int[] at = Layout.place("potions", g.getScaledWindowWidth() - w - 4, 4, w, lines.size() * 13 + 4,
-                g.getScaledWindowWidth(), g.getScaledWindowHeight());
-        Draw.round(g, at[0], at[1], w, lines.size() * 13 + 4, 5, 0x90000000);
-        for (int i = 0; i < lines.size(); i++) {
-            g.drawTextWithShadow(client.textRenderer, lines.get(i), at[0] + 5, at[1] + 4 + i * 13, 0xFFFFFFFF);
+        for (String[] line : lines) w = Math.max(w, width(line[0]) + width(line[1]) + 30);
+        int total = w;
+        element(g, "potions", 5, 51, w, lines.size() * 13 + 6, visible, true, () -> {
+            for (int i = 0; i < lines.size(); i++) {
+                text(g, lines.get(i)[0], 8, 6 + i * 13, WHITE);
+                text(g, lines.get(i)[1], total - 8 - width(lines.get(i)[1]), 6 + i * 13, MUTED);
+            }
+        });
+    }
+
+    private static void target(DrawContext g, MinecraftClient client, boolean editing, int sw, int sh) {
+        LivingEntity now = client.targetedEntity instanceof LivingEntity living ? living : World3D.hitTarget();
+        if (now != null) shownTarget = now;
+        LivingEntity target = shownTarget;
+        if (target != null && target.getEntityWorld() != client.world) target = shownTarget = null;
+        boolean visible = Modules.on("target") && (now != null || editing);
+        LivingEntity t = target;
+        int w = 140;
+        element(g, "target", sw / 2 + 14, sh / 2 + 14, w, 40, visible, true, () -> {
+            if (t == null) {
+                text(g, "Цель", 10, 16, WHITE);
+                return;
+            }
+            float share = Math.max(0f, Math.min(1f, t.getHealth() / t.getMaxHealth()));
+            float shown = Anim.to("health." + t.getId(), share, 9f);
+            String name = t.getName().getString();
+            while (width(name) > w - 50 && name.length() > 1) name = name.substring(0, name.length() - 1);
+            text(g, name, 10, 8, WHITE);
+            String hp = String.format("%.0f ♥", t.getHealth());
+            text(g, hp, w - 10 - width(hp), 8, 0xFFFF8A96);
+            text(g, "Броня " + t.getArmor(), 10, 19, MUTED);
+            Draw.round(g, 10, 31, w - 20, 4, 2, 0x40FFFFFF);
+            Draw.round(g, 10, 31, Math.max(2, Math.round((w - 20) * shown)), 4, 2, 0xFF3D7BFF);
+        });
+    }
+
+    private static void hitMarker(DrawContext g) {
+        float left = 1f - (System.currentTimeMillis() - World3D.hitAt) / 260f;
+        if (!Modules.on("marker") || left <= 0) return;
+        int color = ((int) (left * 255) << 24) | Modules.rgb("marker");
+        int cx = g.getScaledWindowWidth() / 2, cy = g.getScaledWindowHeight() / 2;
+        int from = 3 + Math.round((1 - left) * 4);
+        for (int i = from; i < from + 4; i++) {
+            g.fill(cx - i, cy - i, cx - i + 1, cy - i + 1, color);
+            g.fill(cx + i, cy - i, cx + i + 1, cy - i + 1, color);
+            g.fill(cx - i, cy + i, cx - i + 1, cy + i + 1, color);
+            g.fill(cx + i, cy + i, cx + i + 1, cy + i + 1, color);
         }
-    }
-
-    private static void keys(DrawContext g, MinecraftClient client) {
-        int sw = g.getScaledWindowWidth(), sh = g.getScaledWindowHeight();
-        int[] at = Layout.place("keys", sw - 68, sh - 92, 64, 86, sw, sh);
-        int x = at[0], y = at[1];
-        var o = client.options;
-        key(g, "W", x + 22, y, 20, o.forwardKey.isPressed());
-        key(g, "A", x, y + 22, 20, o.leftKey.isPressed());
-        key(g, "S", x + 22, y + 22, 20, o.backKey.isPressed());
-        key(g, "D", x + 44, y + 22, 20, o.rightKey.isPressed());
-        key(g, "ЛКМ", x, y + 44, 31, o.attackKey.isPressed());
-        key(g, "ПКМ", x + 33, y + 44, 31, o.useKey.isPressed());
-        key(g, "—", x, y + 66, 64, o.jumpKey.isPressed());
-    }
-
-    private static void key(DrawContext g, String label, int x, int y, int w, boolean down) {
-        var font = MinecraftClient.getInstance().textRenderer;
-        Draw.round(g, x, y, w, 20, 5, down ? 0xF0FFFFFF : 0x90000000);
-        g.drawText(font, Ui.text(label), x + (w - font.getWidth(Ui.text(label))) / 2, y + 6,
-                down ? 0xFF000000 : 0xFFFFFFFF, false);
-    }
-
-    private static void target(DrawContext g, MinecraftClient client, boolean editing) {
-        LivingEntity target = client.targetedEntity instanceof LivingEntity living ? living : null;
-        if (target == null && !editing) return;
-        int sw = g.getScaledWindowWidth(), w = 130;
-        int[] at = Layout.place("target", sw / 2 - w / 2, 8, w, 34, sw, g.getScaledWindowHeight());
-        int x = at[0], y = at[1];
-        Draw.round(g, x, y, w, 34, 8, 0xB0000000);
-        if (target == null) {
-            g.drawTextWithShadow(client.textRenderer, Ui.text("Цель"), x + 8, y + 13, 0xFFFFFFFF);
-            return;
-        }
-        float share = Math.max(0f, Math.min(1f, target.getHealth() / target.getMaxHealth()));
-        g.drawTextWithShadow(client.textRenderer, target.getName(), x + 8, y + 5, 0xFFFFFFFF);
-        String info = String.format("%.0f ♥  броня %d", target.getHealth(), target.getArmor());
-        g.drawTextWithShadow(client.textRenderer, info, x + 8, y + 16, 0xFFC9C9D0);
-        Draw.round(g, x + 8, y + 27, w - 16, 3, 1, 0x60FFFFFF);
-        Draw.round(g, x + 8, y + 27, Math.round((w - 16) * share), 3, 1,
-                share > 0.5f ? 0xFF5CF08A : share > 0.25f ? 0xFFFFD84F : 0xFFFF5C6C);
     }
 
     /** Рисует свой прицел. false — пусть игра рисует обычный. */
     static boolean crosshair(DrawContext g) {
-        MinecraftClient client = MinecraftClient.getInstance();
+        MinecraftClient client = mc();
         if (!Modules.on("crosshair") || !client.options.getPerspective().isFirstPerson()) return false;
         if (client.options.hudHidden) return true;
-        int x = g.getScaledWindowWidth() / 2, y = g.getScaledWindowHeight() / 2;
-        int c = 0xFF000000 | Modules.color((int) Modules.num("crosshair", "color"));
-        int size = (int) Modules.num("crosshair", "size"), gap = (int) Modules.num("crosshair", "gap");
-        g.fill(x - gap - size, y, x - gap, y + 1, c);
-        g.fill(x + gap + 1, y, x + gap + 1 + size, y + 1, c);
-        g.fill(x, y - gap - size, x + 1, y - gap, c);
-        g.fill(x, y + gap + 1, x + 1, y + gap + 1 + size, c);
-        if (Modules.num("crosshair", "dot") == 1) g.fill(x, y, x + 1, y + 1, c);
+        float x = g.getScaledWindowWidth() / 2f, y = g.getScaledWindowHeight() / 2f;
+        int c = 0xFF000000 | Modules.rgb("crosshair");
+        int size = (int) Modules.num("crosshair", "size");
+        // Прицел плавно расходится при ударе и в движении.
+        boolean attack = client.options.attackKey.isPressed();
+        boolean moving = client.player != null && client.player.getVelocity().horizontalLengthSquared() > 0.003;
+        float gap = Anim.to("cross", (float) Modules.num("crosshair", "gap") + (attack ? 3 : moving ? 1.5f : 0), 18f);
+        g.getMatrices().pushMatrix();
+        g.getMatrices().translate(x, y);
+        g.getMatrices().pushMatrix();
+        for (int i = 0; i < 4; i++) {
+            g.getMatrices().pushMatrix();
+            g.getMatrices().rotate((float) (Math.PI / 2 * i));
+            g.getMatrices().translate(gap, -0.5f);
+            g.fill(0, 0, size, 1, c);
+            g.getMatrices().popMatrix();
+        }
+        g.getMatrices().popMatrix();
+        if (Modules.num("crosshair", "dot") == 1) Draw.round(g, -1, -1, 2, 2, 1, c);
+        g.getMatrices().popMatrix();
         return true;
     }
 }

@@ -64,15 +64,17 @@ public final class TitleMenu {
 
     private static void draw(DrawContext g, List<Item> items, int width, int height) {
         var font = MinecraftClient.getInstance().textRenderer;
-        Text title = Text.literal("M Y   C L I E N T").setStyle(TITLE);
+        Text title = Text.literal("M O O N").setStyle(TITLE);
         float scale = 2.8f;
+        float mx = width / 2f - font.getWidth(title) * scale / 2f, my = height / 2f - 80;
         g.getMatrices().pushMatrix();
-        g.getMatrices().translate(width / 2f - font.getWidth(title) * scale / 2f, height / 2f - 68);
+        g.getMatrices().translate(mx + 16, my);
         g.getMatrices().scale(scale, scale);
         g.drawText(font, title, 0, 0, 0xFFFFFFFF, false);
         g.getMatrices().popMatrix();
-        Text version = Ui.text("1.21.11");
-        g.drawText(font, version, (width - font.getWidth(version)) / 2, height / 2 - 34, 0xFF6C8AD0, false);
+        Draw.moon(g, mx - 6, my + 11, 12, 0xFF8FC2FF);
+        Text version = Ui.text("V I S U A L S   ·   1.21.11");
+        g.drawText(font, version, (width - font.getWidth(version)) / 2, height / 2 - 40, 0xFF6C8AD0, false);
 
         for (Item item : items) {
             ClickableWidget w = item.widget;

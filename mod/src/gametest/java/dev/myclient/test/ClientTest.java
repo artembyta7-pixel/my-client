@@ -80,9 +80,9 @@ public class ClientTest implements FabricClientGameTest {
             context.takeScreenshot("3-settings");
             click(context, card(context, 0), GLFW.GLFW_MOUSE_BUTTON_RIGHT);
             click(context, context.computeOnClient(client ->
-                    ((MenuScreen) client.currentScreen).tabCenter(Module.Category.SKY)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+                    ((MenuScreen) client.currentScreen).tabCenter(Module.Category.WORLD)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
             click(context, card(context, 0), GLFW.GLFW_MOUSE_BUTTON_LEFT);
-            check(context, "вкладка Небо включает цвет неба", () -> Modules.get("sky").enabled);
+            check(context, "вкладка Мир включает цвет неба", () -> Modules.get("sky").enabled);
             context.getInput().typeChars("облак");
             context.waitTicks(10);
             context.takeScreenshot("4-search");
@@ -113,11 +113,25 @@ public class ClientTest implements FabricClientGameTest {
             drag(context, new int[]{mark[0] + 5, mark[1] + 5}, new int[]{150, 80});
             check(context, "элемент перетаскивается", () -> dev.myclient.Layout.rect("watermark")[0] > 100
                     && dev.myclient.Layout.rect("watermark")[1] > 50);
-            int[] hand = context.computeOnClient(client -> dev.myclient.Editor.handle(
-                    client.getWindow().getScaledWidth(), client.getWindow().getScaledHeight()));
-            drag(context, hand, new int[]{hand[0] - 60, hand[1] + 20});
-            check(context, "рука перетаскивается", () -> Modules.get("hands").enabled && Modules.get("hands").num("x") < -0.1);
+            // Колёсико меняет размер элемента.
+            int[] moved = context.computeOnClient(client -> dev.myclient.Layout.rect("keys").clone());
+            double factor = context.computeOnClient(client -> (double) client.getWindow().getScaleFactor());
+            context.getInput().setCursorPos((moved[0] + 20) * factor, (moved[1] + 10) * factor);
+            context.waitTicks(2);
+            context.getInput().scroll(3);
+            context.waitTicks(10);
+            check(context, "размер меняется колёсиком", () -> dev.myclient.Layout.scale("keys") > 1.1f);
             context.takeScreenshot("5b-editor");
+            click(context, context.computeOnClient(client -> dev.myclient.Editor.handle(
+                    client.getWindow().getScaledWidth(), client.getWindow().getScaledHeight())), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            context.waitForScreen(dev.myclient.HandScreen.class);
+            context.waitTicks(20);
+            int[] middle = context.computeOnClient(client -> new int[]{
+                    client.getWindow().getScaledWidth() / 2, client.getWindow().getScaledHeight() / 2});
+            drag(context, middle, new int[]{middle[0] - 60, middle[1] + 10});
+            check(context, "рука двигается мышкой", () -> Modules.get("hands").enabled && Modules.get("hands").num("x") < -0.1);
+            context.waitTicks(20);
+            context.takeScreenshot("5c-hand");
             context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
             context.waitForScreen(null);
             context.runOnClient(client -> {
@@ -134,6 +148,11 @@ public class ClientTest implements FabricClientGameTest {
             context.runOnClient(client -> client.options.setPerspective(Perspective.THIRD_PERSON_BACK));
             context.waitTicks(3);
             context.takeScreenshot("7-third-person");
+            context.getInput().holdKeyFor(GLFW.GLFW_KEY_SPACE, 3);
+            context.getInput().holdKey(GLFW.GLFW_KEY_W);
+            context.waitTicks(9);
+            context.takeScreenshot("7b-effects");
+            context.getInput().releaseKey(GLFW.GLFW_KEY_W);
             MixinEnvironment.getCurrentEnvironment().audit();
             // Кнопки «Выключить всё» и «Сбросить всё».
             context.runOnClient(client -> client.options.setPerspective(Perspective.FIRST_PERSON));

@@ -44,6 +44,23 @@ final class Draw {
         g.getMatrices().popMatrix();
     }
 
+    /** Полумесяц: круг, из которого вырезан такой же круг со сдвигом. */
+    static void moon(DrawContext g, float cx, float cy, float r, int color) {
+        int s = Math.max(1, (int) MinecraftClient.getInstance().getWindow().getScaleFactor()) * 2;
+        g.getMatrices().pushMatrix();
+        g.getMatrices().translate(cx, cy);
+        g.getMatrices().scale(1f / s, 1f / s);
+        int radius = Math.round(r * s);
+        double ox = radius * 0.55, oy = -radius * 0.35;
+        for (int row = -radius; row < radius; row++) {
+            double y = row + 0.5, half = Math.sqrt(radius * (double) radius - y * y);
+            double cut = radius * (double) radius - (y - oy) * (y - oy);
+            double end = cut > 0 ? Math.min(half, ox - Math.sqrt(cut)) : half;
+            if (end > -half) g.fill((int) Math.round(-half), row, (int) Math.round(end), row + 1, color);
+        }
+        g.getMatrices().popMatrix();
+    }
+
     private static int mix(int a, int b, float t) {
         int result = 0;
         for (int shift = 0; shift <= 24; shift += 8) {

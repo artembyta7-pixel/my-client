@@ -16,10 +16,6 @@ public final class Effects {
     /** Пока true, ограничитель частиц игры наши эффекты не трогает. */
     public static boolean own;
 
-    private static boolean wasOnGround = true;
-    private static int ringAge = -1;
-    private static double ringX, ringY, ringZ;
-
     private Effects() {}
 
     private static double rnd(double from, double to) {
@@ -37,7 +33,7 @@ public final class Effects {
     }
 
     private static DustParticleEffect dust(String id, float scale) {
-        return new DustParticleEffect(Modules.color((int) Modules.num(id, "color")), scale);
+        return new DustParticleEffect(Modules.rgb(id), scale);
     }
 
     static void tick(MinecraftClient client) {
@@ -45,10 +41,7 @@ public final class Effects {
         ClientWorld world = client.world;
         if (client.isPaused()) return;
         if (Modules.on("air")) air(world, p);
-        jump(world, p);
-        if (Modules.on("trail") && p.getVelocity().horizontalLengthSquared() > 0.002) {
-            spawn(world, dust("trail", 1f), p.getX() + rnd(-0.15, 0.15), p.getY() + 0.15, p.getZ() + rnd(-0.15, 0.15), 0, 0, 0);
-        }
+        World3D.tick(p);
     }
 
     private static void air(ClientWorld world, ClientPlayerEntity p) {
@@ -69,24 +62,6 @@ public final class Effects {
             };
             spawn(world, effect, x, y, z, rnd(-0.01, 0.01), kind == 1 ? -0.03 : rnd(-0.005, 0.015), rnd(-0.01, 0.01));
         }
-    }
-
-    /** Расширяющееся кольцо там, откуда игрок прыгнул. */
-    private static void jump(ClientWorld world, ClientPlayerEntity p) {
-        if (Modules.on("jump") && wasOnGround && !p.isOnGround() && p.getVelocity().y > 0) {
-            ringAge = 0;
-            ringX = p.getX();
-            ringY = Math.floor(p.getY() * 16) / 16 + 0.05;
-            ringZ = p.getZ();
-        }
-        wasOnGround = p.isOnGround();
-        if (ringAge < 0 || !Modules.on("jump")) return;
-        double radius = Modules.num("jump", "size") * (ringAge + 1) / 6.0;
-        for (int i = 0; i < 28; i++) {
-            double a = Math.PI * 2 * i / 28;
-            spawn(world, dust("jump", 0.6f), ringX + Math.cos(a) * radius, ringY, ringZ + Math.sin(a) * radius, 0, 0, 0);
-        }
-        if (++ringAge >= 6) ringAge = -1;
     }
 
     static void hit(Entity target) {

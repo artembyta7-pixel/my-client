@@ -8,24 +8,41 @@ import net.minecraft.client.gui.screen.ChatScreen;
 
 import java.util.Map;
 
-/** Пока открыт чат, элементы экрана и руку можно перетаскивать мышью. */
+/** Пока открыт чат, элементы экрана двигаются мышью и меняют размер. */
 public final class Editor {
     private static String dragged;
+    private static boolean resizing;
     private static double grabX, grabY;
+    private static float startScale;
 
     private Editor() {}
 
-    /** Центр кружка «Рука» — двигается вместе с рукой. */
-    public static int[] handle(int w, int h) {
-        Module hands = Modules.get("hands");
-        double x = hands.enabled ? hands.num("x") : 0, y = hands.enabled ? hands.num("y") : 0;
-        return new int[]{(int) Math.max(20, Math.min(w - 20, w * 0.78 + x * w / 1.8)),
-                (int) Math.max(20, Math.min(h - 30, h * 0.52 - y * h))};
+    /** Кнопка «Настроить руку» над строкой чата: x, y, ширина, высота. */
+    private static int[] handButton(int w, int h) {
+        return new int[]{w / 2 - 55, h - 48, 110, 19};
     }
 
-    private static boolean onHandle(double mx, double my, int w, int h) {
-        int[] c = handle(w, h);
-        return Math.hypot(mx - c[0], my - c[1]) <= 16;
+    /** Центр этой кнопки — нужен проверке в игре. */
+    public static int[] handle(int w, int h) {
+        int[] b = handButton(w, h);
+        return new int[]{b[0] + b[2] / 2, b[1] + b[3] / 2};
+    }
+
+    private static boolean inside(double mx, double my, int[] r) {
+        return mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3];
+    }
+
+    /** Кружок в правом нижнем углу, за который тянут размер. */
+    private static boolean onCorner(double mx, double my, int[] r) {
+        return Math.hypot(mx - (r[0] + r[2]), my - (r[1] + r[3])) <= 6;
+    }
+
+    private static String under(double mx, double my) {
+        String found = null;
+        for (Map.Entry<String, int[]> e : Layout.RECTS.entrySet()) {
+            if (inside(mx, my, e.getValue()) || onCorner(mx, my, e.getValue())) found = e.getKey();
+        }
+        return found;
     }
 
     static void register() {
@@ -35,23 +52,23 @@ public final class Editor {
             ScreenMouseEvents.allowMouseClick(screen).register((s, click) -> {
                 if (click.button() != 0 || client.player == null) return true;
                 double mx = mouseX(), my = mouseY();
-                for (Map.Entry<String, int[]> e : Layout.RECTS.entrySet()) {
-                    int[] r = e.getValue();
-                    if (mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3]) {
-                        dragged = e.getKey();
-                        grabX = mx - r[0];
-                        grabY = my - r[1];
-                        return false;
-                    }
-                }
-                if (onHandle(mx, my, s.width, s.height)) {
-                    dragged = "hand";
-                    grabX = mx;
-                    grabY = my;
-                    Modules.get("hands").enabled = true;
+                if (inside(mx, my, handButton(s.width, s.height))) {
+                    client.setScreen(new HandScreen(null));
                     return false;
                 }
-                return true;
+                String id = under(mx, my);
+                if (id == null) return true;
+                int[] r = Layout.RECTS.get(id);
+                dragged = id;
+                resizing = onCorner(mx, my, r);
+                grabX = resizing ? mx : mx - r[0];
+                grabY = resizing ? my : my - r[1];
+                startScale = Layout.scale(id);
+                if (resizing) {
+                    // Закрепляем угол, чтобы элемент рос от него.
+                    Layout.move(id, (float) r[0] / s.width, (float) r[1] / s.height);
+                }
+                return false;
             });
             ScreenMouseEvents.allowMouseRelease(screen).register((s, click) -> {
                 if (dragged == null) return true;
@@ -60,11 +77,9 @@ public final class Editor {
                 return false;
             });
             ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, horizontal, vertical) -> {
-                if (!onHandle(mx, my, s.width, s.height)) return true;
-                Module hands = Modules.get("hands");
-                hands.enabled = true;
-                Module.Setting scale = hands.settings.get(3);
-                scale.set(scale.value + vertical * scale.step);
+                String id = under(mx, my);
+                if (id == null) return true;
+                Layout.resize(id, Layout.scale(id) + (float) vertical * 0.1f);
                 Modules.save();
                 return false;
             });
@@ -90,40 +105,30 @@ public final class Editor {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null) return;
         double mx = mouseX(), my = mouseY();
-        if ("hand".equals(dragged)) {
-            Module hands = Modules.get("hands");
-            Module.Setting x = hands.settings.get(0), y = hands.settings.get(1);
-            // Считаем от прошлой точки мыши, чтобы мелкие движения не терялись при округлении.
-            double stepX = Math.round((mx - grabX) * 1.8 / w / x.step), stepY = Math.round((grabY - my) / h / y.step);
-            if (stepX != 0) {
-                x.set(x.value + stepX * x.step);
-                grabX = mx;
-            }
-            if (stepY != 0) {
-                y.set(y.value + stepY * y.step);
-                grabY = my;
-            }
-        } else if (dragged != null) {
-            int[] r = Layout.RECTS.get(dragged);
-            if (r != null) {
-                float nx = (float) Math.max(0, Math.min(mx - grabX, w - r[2])) / w;
-                float ny = (float) Math.max(0, Math.min(my - grabY, h - r[3])) / h;
-                Layout.SAVED.put(dragged, new float[]{nx, ny});
-            }
+        int[] r = dragged == null ? null : Layout.RECTS.get(dragged);
+        if (r != null && resizing) {
+            double base = Math.max(30, (r[2] + r[3]) / 2.0 / Layout.scale(dragged));
+            Layout.resize(dragged, startScale + (float) ((mx - grabX + my - grabY) / 2 / base));
+        } else if (r != null) {
+            float nx = (float) Math.max(0, Math.min(mx - grabX, w - r[2])) / w;
+            float ny = (float) Math.max(0, Math.min(my - grabY, h - r[3])) / h;
+            Layout.move(dragged, nx, ny);
         }
-        for (int[] r : Layout.RECTS.values()) {
-            int c = 0x90FFFFFF;
-            g.fill(r[0] - 1, r[1] - 1, r[0] + r[2] + 1, r[1], c);
-            g.fill(r[0] - 1, r[1] + r[3], r[0] + r[2] + 1, r[1] + r[3] + 1, c);
-            g.fill(r[0] - 1, r[1], r[0], r[1] + r[3], c);
-            g.fill(r[0] + r[2], r[1], r[0] + r[2] + 1, r[1] + r[3], c);
+        for (Map.Entry<String, int[]> e : Layout.RECTS.entrySet()) {
+            int[] box = e.getValue();
+            boolean active = e.getKey().equals(dragged) || dragged == null && e.getKey().equals(under(mx, my));
+            int c = active ? 0xFF5FA8FF : 0x50FFFFFF;
+            g.fill(box[0] - 1, box[1] - 2, box[0] + box[2] + 1, box[1] - 1, c);
+            g.fill(box[0] - 1, box[1] + box[3] + 1, box[0] + box[2] + 1, box[1] + box[3] + 2, c);
+            g.fill(box[0] - 2, box[1] - 1, box[0] - 1, box[1] + box[3] + 1, c);
+            g.fill(box[0] + box[2] + 1, box[1] - 1, box[0] + box[2] + 2, box[1] + box[3] + 1, c);
+            Draw.round(g, box[0] + box[2] - 3, box[1] + box[3] - 3, 7, 7, 3, active ? 0xFF5FA8FF : 0xC0FFFFFF);
         }
-        int[] c = handle(w, h);
-        Draw.round(g, c[0] - 16, c[1] - 16, 32, 32, 16, onHandle(mx, my, w, h) ? 0xD0FFFFFF : 0x90000000);
-        int color = onHandle(mx, my, w, h) ? 0xFF000000 : 0xFFFFFFFF;
-        g.drawText(client.textRenderer, Ui.text("Рука"), c[0] - client.textRenderer.getWidth(Ui.text("Рука")) / 2, c[1] - 4, color, false);
-        String hint = "Перетаскивайте мышью. Колёсико над «Рука» — размер";
-        g.drawTextWithShadow(client.textRenderer, Ui.text(hint),
-                (w - client.textRenderer.getWidth(Ui.text(hint))) / 2, h - 28, 0xFFFFFFFF);
+        int[] b = handButton(w, h);
+        Glass.panel(g, b[0], b[1], b[2], b[3], 9, 1f, inside(mx, my, b));
+        var label = Ui.text("Настроить руку");
+        g.drawText(client.textRenderer, label, b[0] + (b[2] - client.textRenderer.getWidth(label)) / 2, b[1] + 6, 0xFFFFFFFF, false);
+        var hint = Ui.text("Тяните мышью. Размер — колёсиком или за уголок");
+        g.drawTextWithShadow(client.textRenderer, hint, (w - client.textRenderer.getWidth(hint)) / 2, h - 61, 0xFFFFFFFF);
     }
 }
