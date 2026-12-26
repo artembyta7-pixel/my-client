@@ -179,6 +179,10 @@ public class ClientTest implements FabricClientGameTest {
             context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
             context.waitTicks(3);
             context.takeScreenshot("7d-target");
+            world.getServer().runCommand("kill @e[type=!player]");
+            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 45");
+            context.waitTicks(30);
+            context.takeScreenshot("7e-block");
 
             // Кнопки «Выключить всё» и «Сбросить всё».
             context.runOnClient(client -> client.options.setPerspective(Perspective.FIRST_PERSON));

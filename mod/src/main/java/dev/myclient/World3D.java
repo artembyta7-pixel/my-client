@@ -57,8 +57,11 @@ public final class World3D {
         return new Vec3d(c.x + Math.cos(angle) * radius, c.y + dy, c.z + Math.sin(angle) * radius);
     }
 
+    /** Рисуется с двух сторон: игра отбрасывает грани, повёрнутые от камеры. */
     private static void quad(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int color) {
-        if ((color >>> 24) > 2) GizmoDrawing.quad(a, b, c, d, DrawStyle.filled(color));
+        if ((color >>> 24) <= 2) return;
+        GizmoDrawing.quad(a, b, c, d, DrawStyle.filled(color));
+        GizmoDrawing.quad(d, c, b, a, DrawStyle.filled(color));
     }
 
     static void draw() {
@@ -90,6 +93,7 @@ public final class World3D {
             for (int i = 0; i < 64; i++) {
                 double a = Math.PI * 2 * i / 64, b = Math.PI * 2 * (i + 1) / 64;
                 int rgb = Modules.rgb("jump", i / 64f);
+                GizmoDrawing.line(around(r.at, radius, a, 0), around(r.at, radius, b, 0), argb(fade, rgb), 3f);
                 // Несколько колец с растущей яркостью дают мягкое свечение внутрь.
                 for (int band = 0; band < 6; band++) {
                     double outer = radius * (1 - band * 0.06), inner = radius * (1 - (band + 1) * 0.06);
