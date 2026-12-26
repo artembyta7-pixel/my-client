@@ -39,6 +39,8 @@ public final class TitleMenu {
                     default -> widget.visible = false;
                 }
             }
+            // Родную кнопку не рисуем, иначе её углы выглядывают из-под нашей. Нажатия работают как раньше.
+            ScreenEvents.beforeRender(screen).register((s, g, mx, my, delta) -> items.forEach(i -> i.widget.setAlpha(0f)));
             ScreenEvents.afterRender(screen).register((s, g, mx, my, delta) -> draw(g, items, s.width, s.height));
         });
     }
@@ -76,7 +78,6 @@ public final class TitleMenu {
             ClickableWidget w = item.widget;
             boolean hover = w.isHovered() || w.isSelected();
             int x = w.getX(), y = w.getY(), bw = w.getWidth(), bh = w.getHeight();
-            // Радиус не больше, чем у кнопки под низом, чтобы она не выглядывала по углам.
             int radius = 9;
             if (item.primary) {
                 Draw.round(g, x - 1, y - 1, bw + 2, bh + 2, radius + 1, hover ? 0xFF9AD6FF : 0xFF4A86F5);
