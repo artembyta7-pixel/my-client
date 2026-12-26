@@ -49,6 +49,9 @@ public final class Modules {
                 .choice("color", "Цвет", 4, COLOR_NAMES));
         add(new Module("names", "Никнеймы", "Имена над всеми", Category.ENTITIES, true));
 
+        add(new Module("chests", "Сундуки сквозь стены", "Сундуки, бочки, шалкеры", Category.ENTITIES, true)
+                .slider("distance", "Дальность, блоков", 20, 100, 10, 100));
+
         add(new Module("sky", "Цвет неба", "Любой оттенок", Category.SKY, false)
                 .slider("r", "Красный", 0, 255, 5, 0)
                 .slider("g", "Зелёный", 0, 255, 5, 0)
@@ -71,6 +74,14 @@ public final class Modules {
         add(new Module("third", "Дальность камеры", "Вид от третьего лица", Category.CAMERA, false)
                 .slider("distance", "Расстояние", 2, 16, 0.5, 6));
 
+        add(new Module("sprint", "Автоспринт", "Бежать без Ctrl", Category.CAMERA, false));
+
+        add(new Module("clock", "Часы", "Настоящее время", Category.HUD, false));
+        add(new Module("session", "Время в игре", "Сколько вы играете", Category.HUD, false));
+        add(new Module("biome", "Биом и свет", "Где вы стоите", Category.HUD, false));
+        add(new Module("ping", "Пинг", "Задержка сервера", Category.HUD, false));
+        add(new Module("death", "Метка смерти", "Где вы погибли", Category.HUD, false));
+        add(new Module("held", "Предмет в руке", "Прочность и запас", Category.HUD, false));
         add(new Module("watermark", "Водяной знак", "MY CLIENT и FPS", Category.HUD, false));
         add(new Module("target", "Цель", "Здоровье и броня", Category.HUD, false));
         add(new Module("keys", "Клавиши", "WASD и мышь", Category.HUD, false));
@@ -114,6 +125,12 @@ public final class Modules {
         try {
             if (!Files.exists(file())) return;
             JsonObject root = JsonParser.parseString(Files.readString(file())).getAsJsonObject();
+            if (root.has("layout")) {
+                for (var at : root.getAsJsonObject("layout").entrySet()) {
+                    var pair = at.getValue().getAsJsonArray();
+                    Layout.SAVED.put(at.getKey(), new float[]{pair.get(0).getAsFloat(), pair.get(1).getAsFloat()});
+                }
+            }
             for (Module m : ALL.values()) {
                 JsonElement e = root.get(m.id);
                 if (e == null || !e.isJsonObject()) continue;
@@ -134,6 +151,14 @@ public final class Modules {
             for (Module.Setting s : m.settings) o.addProperty(s.key, s.value);
             root.add(m.id, o);
         }
+        JsonObject layout = new JsonObject();
+        Layout.SAVED.forEach((id, at) -> {
+            var pair = new com.google.gson.JsonArray();
+            pair.add(at[0]);
+            pair.add(at[1]);
+            layout.add(id, pair);
+        });
+        root.add("layout", layout);
         try {
             Files.createDirectories(file().getParent());
             Path tmp = file().resolveSibling("myclient.json.tmp");

@@ -24,6 +24,17 @@ jobs:
         run: |
           v=$(curl -sSf https://meta.fabricmc.net/v2/versions/yarn/1.21.11 | jq -r '.[0].version')
           echo "ORG_GRADLE_PROJECT_yarn_mappings=$v" >> "$GITHUB_ENV"
+      - name: Версии модов на плавность
+        run: |
+          mkdir -p out && echo '[]' > out/mods.json
+          for p in sodium lithium; do
+            v=$(curl -sSf -A my-client "https://api.modrinth.com/v2/project/$p/version?game_versions=%5B%221.21.11%22%5D&loaders=%5B%22fabric%22%5D" \
+                | jq -c '[.[] | select(.version_type=="release")][0]')
+            echo "ORG_GRADLE_PROJECT_$p=$(echo "$v" | jq -r .id)" >> "$GITHUB_ENV"
+            echo "$v" | jq --arg n "$p" '{name:$n, version:.version_number} + ([.files[] | select(.primary)][0] | {url, sha1:.hashes.sha1})' > one.json
+            jq --slurpfile o one.json '. + $o' out/mods.json > all.json && mv all.json out/mods.json
+          done
+          cat out/mods.json
       - name: Сборка
         id: build
         working-directory: mod

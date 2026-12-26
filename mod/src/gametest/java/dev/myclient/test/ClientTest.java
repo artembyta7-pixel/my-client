@@ -6,6 +6,7 @@ import dev.myclient.Modules;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.client.option.Perspective;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.MixinEnvironment;
@@ -20,6 +21,18 @@ public class ClientTest implements FabricClientGameTest {
         context.waitTicks(2);
         context.getInput().pressMouse(button);
         context.waitTicks(2);
+    }
+
+    private static void drag(ClientGameTestContext context, int[] from, int[] to) {
+        double scale = context.computeOnClient(client -> (double) client.getWindow().getScaleFactor());
+        context.getInput().setCursorPos(from[0] * scale, from[1] * scale);
+        context.waitTicks(2);
+        context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        context.waitTicks(3);
+        context.getInput().setCursorPos(to[0] * scale, to[1] * scale);
+        context.waitTicks(5);
+        context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        context.waitTicks(3);
     }
 
     private static int[] card(ClientGameTestContext context, int index) {
@@ -80,6 +93,34 @@ public class ClientTest implements FabricClientGameTest {
             context.waitTicks(40);
             context.takeScreenshot("5-black-sky");
 
+            // Сундук за стеной в 30 блоках.
+            world.getServer().runCommand("execute at @p run setblock ~1 ~ ~30 chest");
+            world.getServer().runCommand("execute at @p run setblock ~-2 ~ ~30 ender_chest");
+            world.getServer().runCommand("execute at @p run fill ~-8 ~ ~20 ~8 ~3 ~20 stone");
+            context.runOnClient(client -> {
+                Modules.get("chests").enabled = true;
+                Modules.get("watermark").enabled = true;
+                Modules.get("keys").enabled = true;
+            });
+            context.waitTicks(40);
+            check(context, "сундуки найдены", () -> dev.myclient.Chests.count() == 2);
+            context.takeScreenshot("5a-chests");
+
+            // Перетаскивание при открытом чате.
+            context.getInput().pressKey(options -> options.chatKey);
+            context.waitForScreen(ChatScreen.class);
+            context.waitTicks(10);
+            int[] mark = context.computeOnClient(client -> dev.myclient.Layout.rect("watermark").clone());
+            drag(context, new int[]{mark[0] + 5, mark[1] + 5}, new int[]{150, 80});
+            check(context, "элемент перетаскивается", () -> dev.myclient.Layout.rect("watermark")[0] > 100
+                    && dev.myclient.Layout.rect("watermark")[1] > 50);
+            int[] hand = context.computeOnClient(client -> dev.myclient.Editor.handle(
+                    client.getWindow().getScaledWidth(), client.getWindow().getScaledHeight()));
+            drag(context, hand, new int[]{hand[0] - 60, hand[1] + 20});
+            check(context, "рука перетаскивается", () -> Modules.get("hands").enabled && Modules.get("hands").num("x") < -0.1);
+            context.takeScreenshot("5b-editor");
+            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            context.waitForScreen(null);
             context.runOnClient(client -> {
                 for (Module m : Modules.all()) m.enabled = true;
                 Modules.get("sky").settings.get(2).set(90);

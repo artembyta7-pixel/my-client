@@ -10,6 +10,7 @@ import net.minecraft.client.option.CloudRenderMode;
 import net.minecraft.client.option.SimpleOption;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.util.ActionResult;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
@@ -38,6 +39,8 @@ public final class MyClient implements ClientModInitializer {
             if (world.isClient()) Effects.hit(entity);
             return ActionResult.PASS;
         });
+        Editor.register();
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(context -> Chests.draw());
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
     }
 
@@ -57,6 +60,12 @@ public final class MyClient implements ClientModInitializer {
             return;
         }
         Effects.tick(client);
+        Chests.tick(client);
+        if (Modules.on("sprint") && client.options.forwardKey.isPressed() && !client.player.isSneaking()
+                && !client.player.isUsingItem() && client.player.getHungerManager().getFoodLevel() > 6
+                && !client.player.horizontalCollision) {
+            client.player.setSprinting(true);
+        }
         optimize(client);
         nightVision(client);
     }
