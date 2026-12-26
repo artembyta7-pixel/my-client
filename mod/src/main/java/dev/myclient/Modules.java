@@ -37,15 +37,9 @@ public final class Modules {
         add(new Module("block", "Подсветка блока", "Куда вы смотрите", Category.EFFECTS, false)
                 .choice("color", "Цвет", 7, COLOR_NAMES)
                 .slider("fill", "Заливка, %", 0, 80, 5, 25));
+        add(new Module("shaders", "Шейдеры", "Тени, вода, свет", Category.EFFECTS, false)
+                .choice("pack", "Набор", 0, "Быстрые", "Красивые"));
 
-        add(new Module("hands", "Свои руки", "Тяните мышкой", Category.PLAYER, false)
-                .slider("x", "Вбок", -1.5, 1.5, 0.01, 0)
-                .slider("y", "Вверх", -1.5, 1.5, 0.01, 0)
-                .slider("z", "Вперёд", -1.5, 1.5, 0.01, 0)
-                .slider("scale", "Размер", 0.3, 1.8, 0.01, 0.8)
-                .slider("rx", "Наклон", -180, 180, 1, 0)
-                .slider("ry", "Поворот", -180, 180, 1, 0)
-                .slider("rz", "Крен", -180, 180, 1, 0));
         add(new Module("swing", "Анимация удара", "Стиль и скорость", Category.PLAYER, false)
                 .choice("style", "Стиль", 1, "Обычный", "Рубящий", "Тычок", "Вращение")
                 .slider("ticks", "Длительность взмаха", 3, 20, 1, 10));

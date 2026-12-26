@@ -27,13 +27,23 @@ jobs:
       - name: Версии модов на плавность
         run: |
           mkdir -p out && echo '[]' > out/mods.json
-          for p in sodium lithium immediatelyfast ferrite-core; do
+          for p in sodium lithium immediatelyfast ferrite-core iris; do
             v=$(curl -sSf -A my-client "https://api.modrinth.com/v2/project/$p/version?game_versions=%5B%221.21.11%22%5D&loaders=%5B%22fabric%22%5D" \
                 | jq -c '[.[] | select(.version_type=="release")][0]')
             echo "ORG_GRADLE_PROJECT_${p//-/_}=$(echo "$v" | jq -r .id)" >> "$GITHUB_ENV"
             echo "$v" | jq --arg n "$p" '{name:$n, version:.version_number} + ([.files[] | select(.primary)][0] | {url, sha1:.hashes.sha1})' > one.json
             jq --slurpfile o one.json '. + $o' out/mods.json > all.json && mv all.json out/mods.json
           done
+          # Наборы шейдеров: берутся с Modrinth, лаунчер скачивает те же файлы.
+          mkdir -p shaders
+          for pair in makeup-ultra-fast-shaders:MoonFast complementary-reimagined:MoonBeautiful; do
+            v=$(curl -sSf -A my-client "https://api.modrinth.com/v2/project/${pair%:*}/version?loaders=%5B%22iris%22%5D" \
+                | jq -c '[.[] | select(.version_type=="release")][0]')
+            echo "$v" | jq --arg n "${pair#*:}" '{name:$n, version:.version_number, dir:"shaderpacks", file:($n+".zip")} + ([.files[] | select(.primary)][0] | {url, sha1:.hashes.sha1})' > one.json
+            jq --slurpfile o one.json '. + $o' out/mods.json > all.json && mv all.json out/mods.json
+            curl -sSfL -A my-client -o "shaders/${pair#*:}.zip" "$(jq -r .url one.json)"
+          done
+          echo "MOON_SHADERS=$PWD/shaders" >> "$GITHUB_ENV"
           cat out/mods.json
       - name: Сборка
         id: build

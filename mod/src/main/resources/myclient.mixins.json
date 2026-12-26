@@ -5,6 +5,7 @@
   "client": [
     "CameraMixin",
     "DrawContextInvoker",
+    "LightmapMixin",
     "FogRendererMixin",
     "GameRendererMixin",
     "HeldItemRendererMixin",

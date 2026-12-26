@@ -11,7 +11,7 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
     // Моды на плавность: проверяются вместе с нашим, лаунчер ставит те же самые версии.
-    for (name in ['sodium', 'lithium', 'immediatelyfast', 'ferrite-core']) {
+    for (name in ['sodium', 'lithium', 'immediatelyfast', 'ferrite-core', 'iris']) {
         def key = name.replace('-', '_')
         if (project.hasProperty(key)) modRuntimeOnly "maven.modrinth:${name}:${project.property(key)}"
     }

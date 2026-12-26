@@ -12,8 +12,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.util.ActionResult;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
@@ -26,7 +24,6 @@ public final class MyClient implements ClientModInitializer {
     public static final Logger LOG = LoggerFactory.getLogger("myclient");
 
     private boolean menuKeyWasDown;
-    private boolean nightVisionAdded;
 
     @Override
     public void onInitializeClient() {
@@ -60,12 +57,11 @@ public final class MyClient implements ClientModInitializer {
         menuKeyWasDown = down;
 
         if (client.world == null || client.player == null) {
-            nightVisionAdded = false;
             return;
         }
         Effects.tick(client);
         optimize(client);
-        nightVision(client);
+        Shaders.tick(client);
     }
 
     private final Map<String, Object> saved = new HashMap<>();
@@ -88,19 +84,6 @@ public final class MyClient implements ClientModInitializer {
         if (Modules.on("opt_rain")) {
             client.world.setRainGradient(0f);
             client.world.setThunderGradient(0f);
-        }
-    }
-
-    private void nightVision(MinecraftClient client) {
-        if (Modules.on("light")) {
-            if (!client.player.hasStatusEffect(StatusEffects.NIGHT_VISION)) {
-                client.player.addStatusEffect(new StatusEffectInstance(
-                        StatusEffects.NIGHT_VISION, StatusEffectInstance.INFINITE, 0, false, false, false));
-                nightVisionAdded = true;
-            }
-        } else if (nightVisionAdded) {
-            client.player.removeStatusEffect(StatusEffects.NIGHT_VISION);
-            nightVisionAdded = false;
         }
     }
 }

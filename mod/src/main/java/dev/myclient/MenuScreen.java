@@ -91,7 +91,7 @@ public final class MenuScreen extends Screen {
 
     private int contentHeight() {
         if (opened == null) return (visible().size() + 1) / 2 * STEP;
-        return 24 + opened.settings.size() * SETTING + (opened.id.equals("hands") ? 26 : 0);
+        return 24 + opened.settings.size() * SETTING;
     }
 
     private int fade(int color) {
@@ -215,12 +215,6 @@ public final class MenuScreen extends Screen {
             Draw.round(g, lx + lw - 19, y, 18, 18, 9, fade(0xFF000000 | rgb));
         }
         y += 24;
-        if (opened.id.equals("hands")) {
-            Draw.round(g, lx, y, lw, 22, 3, fade(0xD02160E0));
-            String label = "Настроить мышкой";
-            text(g, label, lx + (lw - widthOf(label)) / 2, y + 7, WHITE);
-            y += 26;
-        }
         if (opened.settings.isEmpty()) text(g, "У этой функции нет настроек", lx + 9, y + 4, MUTED);
         for (Module.Setting s : opened.settings) {
             if (s == dragging) s.set(s.min + (s.max - s.min) * (mx - (lx + 10)) / (lw - 20));
@@ -275,13 +269,6 @@ public final class MenuScreen extends Screen {
                 return true;
             }
             y += 24;
-            if (opened.id.equals("hands")) {
-                if (button == 0 && inside(mx, my, new int[]{lx, y, lw, 22})) {
-                    if (client.world != null) client.setScreen(new HandScreen(this));
-                    return true;
-                }
-                y += 26;
-            }
             for (Module.Setting s : opened.settings) {
                 if (button == 0 && inside(mx, my, new int[]{lx, y, lw, SETTING - 2})) {
                     if (s.options == null) dragging = s;

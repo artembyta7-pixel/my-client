@@ -17,17 +17,6 @@ public final class Editor {
 
     private Editor() {}
 
-    /** Кнопка «Настроить руку» над строкой чата: x, y, ширина, высота. */
-    private static int[] handButton(int w, int h) {
-        return new int[]{w / 2 - 55, h - 48, 110, 19};
-    }
-
-    /** Центр этой кнопки — нужен проверке в игре. */
-    public static int[] handle(int w, int h) {
-        int[] b = handButton(w, h);
-        return new int[]{b[0] + b[2] / 2, b[1] + b[3] / 2};
-    }
-
     private static boolean inside(double mx, double my, int[] r) {
         return mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3];
     }
@@ -52,10 +41,6 @@ public final class Editor {
             ScreenMouseEvents.allowMouseClick(screen).register((s, click) -> {
                 if (click.button() != 0 || client.player == null) return true;
                 double mx = mouseX(), my = mouseY();
-                if (inside(mx, my, handButton(s.width, s.height))) {
-                    client.setScreen(new HandScreen(null));
-                    return false;
-                }
                 String id = under(mx, my);
                 if (id == null) return true;
                 int[] r = Layout.RECTS.get(id);
@@ -124,10 +109,6 @@ public final class Editor {
             g.fill(box[0] + box[2] + 1, box[1] - 1, box[0] + box[2] + 2, box[1] + box[3] + 1, c);
             Draw.round(g, box[0] + box[2] - 3, box[1] + box[3] - 3, 7, 7, 3, active ? 0xFF5FA8FF : 0xC0FFFFFF);
         }
-        int[] b = handButton(w, h);
-        Glass.panel(g, b[0], b[1], b[2], b[3], 9, 1f, inside(mx, my, b));
-        var label = Ui.text("Настроить руку");
-        g.drawText(client.textRenderer, label, b[0] + (b[2] - client.textRenderer.getWidth(label)) / 2, b[1] + 6, 0xFFFFFFFF, false);
         var hint = Ui.text("Тяните мышью. Размер — колёсиком или за уголок");
         g.drawTextWithShadow(client.textRenderer, hint, (w - client.textRenderer.getWidth(hint)) / 2, h - 61, 0xFFFFFFFF);
     }

@@ -44,6 +44,21 @@ public class ClientTest implements FabricClientGameTest {
         if (!passed) throw new AssertionError("Не работает: " + what);
     }
 
+    private static void copyShaders() {
+        String from = System.getenv("MOON_SHADERS");
+        if (from == null) return;
+        try {
+            java.nio.file.Path to = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("shaderpacks");
+            java.nio.file.Files.createDirectories(to);
+            for (String name : new String[]{"MoonFast.zip", "MoonBeautiful.zip"}) {
+                java.nio.file.Files.copy(java.nio.file.Path.of(from, name), to.resolve(name),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     @Override
     public void runTest(ClientGameTestContext context) {
         context.waitTicks(40);
@@ -122,20 +137,10 @@ public class ClientTest implements FabricClientGameTest {
             context.waitTicks(10);
             check(context, "размер меняется колёсиком", () -> dev.myclient.Layout.scale("keys") > 1.1f);
             context.takeScreenshot("5b-editor");
-            click(context, context.computeOnClient(client -> dev.myclient.Editor.handle(
-                    client.getWindow().getScaledWidth(), client.getWindow().getScaledHeight())), GLFW.GLFW_MOUSE_BUTTON_LEFT);
-            context.waitForScreen(dev.myclient.HandScreen.class);
-            context.waitTicks(20);
-            int[] middle = context.computeOnClient(client -> new int[]{
-                    client.getWindow().getScaledWidth() / 2, client.getWindow().getScaledHeight() / 2});
-            drag(context, middle, new int[]{middle[0] - 60, middle[1] + 10});
-            check(context, "рука двигается мышкой", () -> Modules.get("hands").enabled && Modules.get("hands").num("x") < -0.1);
-            context.waitTicks(20);
-            context.takeScreenshot("5c-hand");
             context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
             context.waitForScreen(null);
             context.runOnClient(client -> {
-                for (Module m : Modules.all()) m.enabled = true;
+                for (Module m : Modules.all()) m.enabled = !m.id.equals("shaders");
                 Modules.get("sky").settings.get(2).set(90);
             });
             context.waitTicks(60);
@@ -183,6 +188,30 @@ public class ClientTest implements FabricClientGameTest {
             world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 45");
             context.waitTicks(30);
             context.takeScreenshot("7e-block");
+
+            // Яркость не выдаёт эффект ночного зрения.
+            context.runOnClient(client -> Modules.get("light").enabled = true);
+            world.getServer().runCommand("time set midnight");
+            context.waitTicks(20);
+            check(context, "яркость без эффекта", () -> !net.minecraft.client.MinecraftClient.getInstance().player
+                    .hasStatusEffect(net.minecraft.entity.effect.StatusEffects.NIGHT_VISION));
+            context.takeScreenshot("7f-bright");
+            context.runOnClient(client -> Modules.get("light").enabled = false);
+            world.getServer().runCommand("time set 1000");
+            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 10");
+            // Шейдеры: оба набора.
+            copyShaders();
+            for (int pack = 0; pack < 2; pack++) {
+                int index = pack;
+                context.runOnClient(client -> {
+                    Modules.get("shaders").settings.get(0).set(index);
+                    Modules.get("shaders").enabled = true;
+                });
+                context.waitTicks(100);
+                context.takeScreenshot("9-shaders-" + pack);
+            }
+            context.runOnClient(client -> Modules.get("shaders").enabled = false);
+            context.waitTicks(40);
 
             // Кнопки «Выключить всё» и «Сбросить всё».
             context.runOnClient(client -> client.options.setPerspective(Perspective.FIRST_PERSON));
