@@ -40,17 +40,7 @@ public final class Modules {
         add(new Module("swing", "Анимация удара", "Скорость взмаха", Category.EFFECTS, false)
                 .slider("ticks", "Длительность взмаха", 3, 20, 1, 12));
 
-        add(new Module("esp_players", "ESP игроков", "Контур сквозь стены", Category.ENTITIES, true)
-                .choice("color", "Цвет", 0, COLOR_NAMES));
-        add(new Module("esp_mobs", "ESP мобов", "Контур сквозь стены", Category.ENTITIES, true)
-                .choice("color", "Цвет", 5, COLOR_NAMES)
-                .choice("who", "Кого подсвечивать", 0, "Всех", "Только врагов"));
-        add(new Module("esp_items", "ESP предметов", "Контур вещей на земле", Category.ENTITIES, true)
-                .choice("color", "Цвет", 4, COLOR_NAMES));
-        add(new Module("names", "Никнеймы", "Имена над всеми", Category.ENTITIES, true));
 
-        add(new Module("chests", "Сундуки сквозь стены", "Сундуки, бочки, шалкеры", Category.ENTITIES, true)
-                .slider("distance", "Дальность, блоков", 20, 100, 10, 100));
 
         add(new Module("sky", "Цвет неба", "Любой оттенок", Category.SKY, false)
                 .slider("r", "Красный", 0, 255, 5, 0)

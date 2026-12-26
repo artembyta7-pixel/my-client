@@ -39,6 +39,7 @@ public final class MyClient implements ClientModInitializer {
             return ActionResult.PASS;
         });
         Editor.register();
+        TitleMenu.register();
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
     }
 
@@ -58,7 +59,6 @@ public final class MyClient implements ClientModInitializer {
             return;
         }
         Effects.tick(client);
-        Chests.tick(client);
         optimize(client);
         nightVision(client);
     }

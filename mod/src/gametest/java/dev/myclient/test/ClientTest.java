@@ -48,6 +48,12 @@ public class ClientTest implements FabricClientGameTest {
     public void runTest(ClientGameTestContext context) {
         context.waitTicks(40);
         context.takeScreenshot("0-title");
+        // Настоящий клик по новой кнопке «Настройки» в главном меню.
+        click(context, context.computeOnClient(client -> dev.myclient.TitleMenu.buttonCenter(
+                client.getWindow().getScaledWidth(), client.getWindow().getScaledHeight(), 2)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        context.waitForScreen(net.minecraft.client.gui.screen.option.OptionsScreen.class);
+        context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        context.waitForScreen(net.minecraft.client.gui.screen.TitleScreen.class);
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             world.getClientWorld().waitForChunksRender();
             for (String mob : new String[]{"pig ~2 ~ ~5", "zombie ~-2 ~ ~5", "cow ~ ~ ~7"}) {
@@ -93,19 +99,11 @@ public class ClientTest implements FabricClientGameTest {
             context.waitTicks(40);
             context.takeScreenshot("5-black-sky");
 
-            // Сундук за стеной в 30 блоках.
-            world.getServer().runCommand("execute at @p run setblock ~1 ~ ~30 chest");
-            world.getServer().runCommand("execute at @p run setblock ~-2 ~ ~30 ender_chest");
-            world.getServer().runCommand("execute at @p run fill ~-8 ~ ~20 ~8 ~3 ~20 stone");
             context.runOnClient(client -> {
-                Modules.get("chests").enabled = true;
                 Modules.get("watermark").enabled = true;
                 Modules.get("keys").enabled = true;
             });
-            context.waitTicks(40);
-            check(context, "сундуки найдены", () -> dev.myclient.Chests.count() == 2);
-            check(context, "рамки сундуков нарисованы", () -> dev.myclient.Chests.drawn() == 2);
-            context.takeScreenshot("5a-chests");
+            context.waitTicks(20);
 
             // Перетаскивание при открытом чате.
             context.getInput().pressKey(options -> options.chatKey);

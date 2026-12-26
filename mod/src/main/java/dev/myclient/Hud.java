@@ -24,7 +24,6 @@ final class Hud {
         MinecraftClient client = MinecraftClient.getInstance();
         Layout.RECTS.clear();
         if (client.player == null || client.options.hudHidden) return;
-        Chests.draw(g);
         boolean editing = client.currentScreen instanceof ChatScreen;
         int y = 4;
         for (String id : new String[]{"watermark", "coords", "clock", "session", "biome", "ping", "death", "held"}) {

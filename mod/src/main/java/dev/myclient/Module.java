@@ -6,7 +6,7 @@ import java.util.List;
 /** Одна функция клиента: переключатель и её настройки. */
 public final class Module {
     public enum Category {
-        EFFECTS("Эффекты"), ENTITIES("Подсветка"), SKY("Небо"), CAMERA("Камера"), HUD("Экран"), SPEED("Оптимизация");
+        EFFECTS("Эффекты"), SKY("Небо"), CAMERA("Камера"), HUD("Экран"), SPEED("Оптимизация");
         public final String title;
         Category(String title) { this.title = title; }
     }

@@ -1,0 +1,1 @@
+{"providers": [{"type": "ttf", "file": "myclient:onest_latin.ttf", "size": 10, "oversample": 20, "shift": [0, 0.5]}, {"type": "reference", "id": "minecraft:default"}]}

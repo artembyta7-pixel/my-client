@@ -1,6 +1,5 @@
 package dev.myclient.mixin;
 
-import dev.myclient.Chests;
 import dev.myclient.Modules;
 import dev.myclient.MyClient;
 import net.minecraft.client.MinecraftClient;
@@ -27,7 +26,6 @@ public class GameRendererMixin {
             fov /= (float) Modules.num("zoom", "power");
         }
         fov = Math.min(170f, fov);
-        Chests.fov = fov;
         cir.setReturnValue(fov);
     }
 
