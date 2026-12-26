@@ -16,7 +16,7 @@ import java.util.Locale;
 
 /** Стеклянное меню: разделы слева, карточки с переключателями, ПКМ — настройки. */
 public final class MenuScreen extends Screen {
-    private static final int CARD = 34, STEP = 38, SETTING = 28, SIDE = 96, HEAD = 34;
+    private static final int CARD = 21, STEP = 23, SETTING = 26, SIDE = 82, HEAD = 30;
     private static final int WHITE = 0xFFFFFFFF, SOFT = 0xFFC4D2F5, MUTED = 0xFF93A3CC;
 
     private final Screen parent;
@@ -45,8 +45,8 @@ public final class MenuScreen extends Screen {
         Anim.forget("menu.page");
     }
 
-    private int panelWidth() { return Math.min(416, width - 8); }
-    private int panelHeight() { return Math.min(236, height - 4); }
+    private int panelWidth() { return Math.min(370, width - 8); }
+    private int panelHeight() { return Math.min(212, height - 4); }
     private int px() { return (width - panelWidth()) / 2; }
     private int py() { return (height - panelHeight()) / 2; }
     private int left() { return px() + SIDE + 6; }
@@ -54,11 +54,11 @@ public final class MenuScreen extends Screen {
     private int top() { return py() + HEAD; }
     private int viewHeight() { return panelHeight() - HEAD - 8; }
 
-    private int[] tab(Category c) { return new int[]{px() + 7, py() + HEAD + c.ordinal() * 20, SIDE - 12, 18}; }
+    private int[] tab(Category c) { return new int[]{px() + 7, py() + HEAD + c.ordinal() * 17, SIDE - 12, 16}; }
 
     /** Кнопки под разделами: 0 — выключить всё, 1 — сбросить всё. */
     private int[] bottom(int index) {
-        return new int[]{px() + 7, py() + panelHeight() - 50 + index * 22, SIDE - 12, 19};
+        return new int[]{px() + 7, py() + panelHeight() - 39 + index * 17, SIDE - 12, 15};
     }
 
     /** Центры вкладки, карточки и нижней кнопки — нужны проверке в игре. */
@@ -136,40 +136,42 @@ public final class MenuScreen extends Screen {
         scroll = Anim.to("menu.scroll", scrollTarget, 18f);
 
         float grow = (1 - appear) * 14;
-        Glass.panel(g, px() + grow, py() + grow, panelWidth() - grow * 2, panelHeight() - grow * 2, 14, appear);
+        Glass.panel(g, px() + grow, py() + grow, panelWidth() - grow * 2, panelHeight() - grow * 2, 6, appear);
 
-        Draw.moon(g, px() + 17, py() + 17, 7, fade(0xFF8FC2FF));
-        text(g, "Moon Visuals", px() + 29, py() + 13, WHITE);
+        Draw.moon(g, px() + 14, py() + 14, 5, fade(0xFF8FC2FF));
+        text(g, "Moon", px() + 24, py() + 10, WHITE);
         g.fill(px() + SIDE, py() + 8, px() + SIDE + 1, py() + panelHeight() - 8, fade(0x20FFFFFF));
 
-        // Синяя подложка плавно переезжает на выбранный раздел.
+        // Полоска плавно переезжает на выбранный раздел.
         float tabY = Anim.to("menu.tab", tab(category)[1], 18f);
         if (search.isEmpty()) {
-            Glass.panel(g, tab(category)[0], tabY, tab(category)[2], 18, 8, appear, true);
+            g.getMatrices().pushMatrix();
+            g.getMatrices().translate(0, tabY);
+            g.fill(tab(category)[0], 2, tab(category)[0] + 2, 14, fade(0xFF4A9CFF));
+            g.getMatrices().popMatrix();
         }
         for (Category c : Category.values()) {
             int[] r = tab(c);
             float hover = Anim.to("menu.tabhover." + c, inside(mouseX, mouseY, r) ? 1f : 0f, 16f);
             boolean selected = c == category && search.isEmpty();
-            text(g, c.title, r[0] + 8 + Math.round(hover * 2), r[1] + 5, selected ? WHITE : SOFT);
+            text(g, c.title, r[0] + 7 + Math.round(hover * 2), r[1] + 4, selected ? WHITE : MUTED);
         }
         for (int i = 0; i < 2; i++) {
             int[] b = bottom(i);
             boolean sure = i == 1 && askingReset();
-            float hover = Anim.to("menu.bottom" + i, inside(mouseX, mouseY, b) ? 1f : 0f, 16f);
-            Draw.round(g, b[0], b[1], b[2], b[3], 9, fade(sure ? 0xFFD84B5A : ((0x18 + (int) (hover * 0x28)) << 24) | 0xFFFFFF));
-            String label = i == 0 ? "Выключить всё" : sure ? "Точно?" : "Сбросить всё";
-            text(g, label, b[0] + (b[2] - widthOf(label)) / 2, b[1] + 6, WHITE);
+            boolean hover = inside(mouseX, mouseY, b);
+            String label = i == 0 ? "Выключить всё" : sure ? "Точно?" : "Сбросить";
+            text(g, label, b[0] + 7, b[1] + 4, sure ? 0xFFFF7080 : hover ? WHITE : MUTED);
         }
 
         // Заголовок раздела и поиск.
         String title = opened != null ? opened.name : search.isEmpty() ? category.title : "Поиск";
-        text(g, title, left() + 3, py() + 13, WHITE);
-        int sw = 118, sx = left() + contentWidth() - sw, sy = py() + 8;
-        Draw.round(g, sx, sy, sw, 18, 9, fade(0x1CFFFFFF));
+        text(g, title, left() + 3, py() + 10, WHITE);
+        int sw = 100, sx = left() + contentWidth() - sw, sy = py() + 6;
+        Draw.round(g, sx, sy, sw, 17, 3, fade(0x18FFFFFF));
         boolean caret = System.currentTimeMillis() / 500 % 2 == 0;
-        if (search.isEmpty()) text(g, "Поиск функций…", sx + 10, sy + 5, MUTED);
-        else text(g, fit(search, sw - 24) + (caret ? "|" : ""), sx + 10, sy + 5, WHITE);
+        if (search.isEmpty()) text(g, "Поиск", sx + 7, sy + 5, MUTED);
+        else text(g, fit(search, sw - 24) + (caret ? "|" : ""), sx + 7, sy + 5, WHITE);
 
         g.enableScissor(left() - 1, top(), left() + contentWidth() + 1, top() + viewHeight());
         // Новая страница въезжает справа.
@@ -192,21 +194,12 @@ public final class MenuScreen extends Screen {
             int[] r = card(i, Math.round(scroll));
             float on = Anim.to("menu.on." + m.id, m.enabled ? 1f : 0f, 14f);
             float hover = Anim.to("menu.hover." + m.id, inView && inside(mx, my, r) ? 1f : 0f, 16f);
-            Draw.round(g, r[0], r[1], r[2], r[3], 9, fade(((0x14 + (int) (hover * 0x20)) << 24) | 0xFFFFFF));
-            Draw.round(g, r[0], r[1], r[2], r[3], 9, fade((Math.round(on * 0x90) << 24) | 0x2C6BFF),
-                    fade((Math.round(on * 0x50) << 24) | 0x2C93F5));
+            Draw.round(g, r[0], r[1], r[2], r[3], 3, fade(((0x10 + (int) (hover * 0x1C)) << 24) | 0xFFFFFF));
+            Draw.round(g, r[0], r[1], r[2], r[3], 3, fade((Math.round(on * 0xB0) << 24) | 0x2160E0));
             boolean blocked = m.singleOnly && !single;
-            text(g, fit(m.name, r[2] - 34), r[0] + 8, r[1] + 7, WHITE);
-            text(g, fit(blocked ? "На серверах выкл." : m.description, r[2] - 34), r[0] + 8, r[1] + 20,
-                    blocked ? 0xFFFF7080 : on > 0.5f ? SOFT : MUTED);
-            // Переключатель.
-            int sx = r[0] + r[2] - 24, sy = r[1] + 12;
-            Draw.round(g, sx, sy, 18, 10, 5, fade(0x40FFFFFF));
-            Draw.round(g, sx, sy, 18, 10, 5, fade((Math.round(on * 255) << 24) | 0x4AA8FF));
-            g.getMatrices().pushMatrix();
-            g.getMatrices().translate(on * 8, 0);
-            Draw.round(g, sx + 1, sy + 1, 8, 8, 4, fade(WHITE));
-            g.getMatrices().popMatrix();
+            text(g, fit(m.name, r[2] - 14), r[0] + 6, r[1] + 7, blocked ? 0xFFFF7080 : on > 0.5f ? WHITE : SOFT);
+            // Точка справа: у функции есть настройки (ПКМ).
+            if (!m.settings.isEmpty()) g.fill(r[0] + r[2] - 6, r[1] + 10, r[0] + r[2] - 4, r[1] + 12, fade(0x80FFFFFF));
         }
     }
 
@@ -214,7 +207,7 @@ public final class MenuScreen extends Screen {
 
     private void drawSettings(DrawContext g, int mx, int my) {
         int lx = left(), lw = contentWidth(), y = top() - Math.round(scroll);
-        Draw.round(g, lx, y, 54, 18, 9, fade(0x22FFFFFF));
+        Draw.round(g, lx, y, 54, 18, 3, fade(0x22FFFFFF));
         text(g, "‹ Назад", lx + 9, y + 5, WHITE);
         if (opened.id.equals("sky")) {
             int rgb = ((int) opened.num("r") << 16) | ((int) opened.num("g") << 8) | (int) opened.num("b");
@@ -223,7 +216,7 @@ public final class MenuScreen extends Screen {
         }
         y += 24;
         if (opened.id.equals("hands")) {
-            Glass.panel(g, lx, y, lw, 22, 9, appear, true);
+            Draw.round(g, lx, y, lw, 22, 3, fade(0xD02160E0));
             String label = "Настроить мышкой";
             text(g, label, lx + (lw - widthOf(label)) / 2, y + 7, WHITE);
             y += 26;
@@ -231,16 +224,16 @@ public final class MenuScreen extends Screen {
         if (opened.settings.isEmpty()) text(g, "У этой функции нет настроек", lx + 9, y + 4, MUTED);
         for (Module.Setting s : opened.settings) {
             if (s == dragging) s.set(s.min + (s.max - s.min) * (mx - (lx + 10)) / (lw - 20));
-            Draw.round(g, lx, y, lw, SETTING - 3, 8, fade(0x17FFFFFF));
+            Draw.round(g, lx, y, lw, SETTING - 2, 3, fade(0x14FFFFFF));
             text(g, s.name, lx + 10, y + 5, WHITE);
             String value = s.options != null ? "‹ " + s.text() + " ›" : s.text();
             text(g, value, lx + lw - 10 - widthOf(value), y + 5, SOFT);
             if (s.options == null) {
                 float share = Anim.to("menu.slider." + opened.id + s.key, (float) ((s.value - s.min) / (s.max - s.min)), 22f);
                 int fill = Math.round((lw - 20) * share);
-                Draw.round(g, lx + 10, y + 18, lw - 20, 3, 1, fade(0x40FFFFFF));
-                Draw.round(g, lx + 10, y + 18, fill, 3, 1, fade(0xFF4AA8FF));
-                Draw.round(g, lx + 6 + fill, y + 15, 9, 9, 4, fade(WHITE));
+                Draw.round(g, lx + 10, y + 17, lw - 20, 2, 1, fade(0x40FFFFFF));
+                Draw.round(g, lx + 10, y + 17, fill, 2, 1, fade(0xFF4AA8FF));
+                Draw.round(g, lx + 7 + fill, y + 14, 7, 8, 3, fade(WHITE));
             }
             y += SETTING;
         }
@@ -290,7 +283,7 @@ public final class MenuScreen extends Screen {
                 y += 26;
             }
             for (Module.Setting s : opened.settings) {
-                if (button == 0 && inside(mx, my, new int[]{lx, y, lw, SETTING - 3})) {
+                if (button == 0 && inside(mx, my, new int[]{lx, y, lw, SETTING - 2})) {
                     if (s.options == null) dragging = s;
                     else s.set((s.value + 1) % s.options.length);
                     Modules.save();

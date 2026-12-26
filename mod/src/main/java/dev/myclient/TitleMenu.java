@@ -17,7 +17,7 @@ import java.util.List;
 
 /** Главное меню в стиле лаунчера. Кнопки игры остаются настоящими, меняются только их вид и место. */
 public final class TitleMenu {
-    private record Item(ClickableWidget widget, String label, boolean primary) {}
+    private record Item(ClickableWidget widget, String label) {}
 
     private static final Style TITLE = Style.EMPTY.withFont(new StyleSpriteSource.Font(Identifier.of("myclient", "title")));
 
@@ -27,17 +27,24 @@ public final class TitleMenu {
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (!(screen instanceof TitleScreen)) return;
             List<Item> items = new ArrayList<>();
-            int top = height / 2 - 14, half = 98;
             for (ClickableWidget widget : Screens.getButtons(screen)) {
                 String key = widget.getMessage().getContent() instanceof TranslatableTextContent t ? t.getKey() : "";
-                switch (key) {
-                    case "menu.singleplayer" -> items.add(place(widget, "Одиночная игра", true, width / 2 - 100, top, 200, 28));
-                    case "menu.multiplayer" -> items.add(place(widget, "Сетевая игра", false, width / 2 - 100, top + 34, 200, 24));
-                    case "menu.options" -> items.add(place(widget, "Настройки", false, width / 2 - 100, top + 64, half, 22));
-                    case "menu.quit" -> items.add(place(widget, "Выход", false, width / 2 + 100 - half, top + 64, half, 22));
-                    // Realms, значки языка и специальных возможностей, подпись Mojang.
-                    default -> widget.visible = false;
+                int index = switch (key) {
+                    case "menu.singleplayer" -> 0;
+                    case "menu.multiplayer" -> 1;
+                    case "menu.options" -> 2;
+                    case "menu.quit" -> 3;
+                    default -> -1;
+                };
+                // Realms, значки языка и специальных возможностей, подпись Mojang.
+                if (index < 0) {
+                    widget.visible = false;
+                    continue;
                 }
+                String[] labels = {"Одиночная игра", "Сетевая игра", "Настройки", "Выйти"};
+                widget.setDimensions(W, H);
+                widget.setPosition(X, top(height) + index * (H + 3));
+                items.add(new Item(widget, labels[index]));
             }
             // Родную кнопку не рисуем, иначе её углы выглядывают из-под нашей. Нажатия работают как раньше.
             ScreenEvents.beforeRender(screen).register((s, g, mx, my, delta) -> items.forEach(i -> i.widget.setAlpha(0f)));
@@ -45,51 +52,33 @@ public final class TitleMenu {
         });
     }
 
-    private static Item place(ClickableWidget widget, String label, boolean primary, int x, int y, int w, int h) {
-        widget.setDimensions(w, h);
-        widget.setPosition(x, y);
-        return new Item(widget, label, primary);
-    }
+    private static final int X = 32, W = 130, H = 20;
+
+    private static int top(int height) { return height / 2 - 24; }
 
     /** Центр кнопки по её номеру сверху вниз — нужен проверке в игре. */
     public static int[] buttonCenter(int width, int height, int index) {
-        int top = height / 2 - 14;
-        return switch (index) {
-            case 0 -> new int[]{width / 2, top + 14};
-            case 1 -> new int[]{width / 2, top + 46};
-            case 2 -> new int[]{width / 2 - 51, top + 75};
-            default -> new int[]{width / 2 + 51, top + 75};
-        };
+        return new int[]{X + W / 2, top(height) + index * (H + 3) + H / 2};
     }
 
     private static void draw(DrawContext g, List<Item> items, int width, int height) {
         var font = MinecraftClient.getInstance().textRenderer;
-        Text title = Text.literal("M O O N").setStyle(TITLE);
-        float scale = 2.8f;
-        float mx = width / 2f - font.getWidth(title) * scale / 2f, my = height / 2f - 80;
+        Draw.moon(g, X + 8, top(height) - 26, 8, 0xFF8FC2FF);
         g.getMatrices().pushMatrix();
-        g.getMatrices().translate(mx + 16, my);
-        g.getMatrices().scale(scale, scale);
-        g.drawText(font, title, 0, 0, 0xFFFFFFFF, false);
+        g.getMatrices().translate(X + 22, top(height) - 34);
+        g.getMatrices().scale(1.6f, 1.6f);
+        g.drawText(font, Text.literal("Moon Visuals").setStyle(TITLE), 0, 0, 0xFFFFFFFF, false);
         g.getMatrices().popMatrix();
-        Draw.moon(g, mx - 6, my + 11, 12, 0xFF8FC2FF);
-        Text version = Ui.text("V I S U A L S   ·   1.21.11");
-        g.drawText(font, version, (width - font.getWidth(version)) / 2, height / 2 - 40, 0xFF6C8AD0, false);
+        g.drawText(font, Ui.text("1.21.11"), X + 23, top(height) - 17, 0xFF66749A, false);
 
         for (Item item : items) {
             ClickableWidget w = item.widget;
             boolean hover = w.isHovered() || w.isSelected();
-            int x = w.getX(), y = w.getY(), bw = w.getWidth(), bh = w.getHeight();
-            int radius = 9;
-            if (item.primary) {
-                Draw.round(g, x - 1, y - 1, bw + 2, bh + 2, radius + 1, hover ? 0xFF9AD6FF : 0xFF4A86F5);
-                Draw.round(g, x, y, bw, bh, radius, hover ? 0xFF3A74FF : 0xFF2456E6, hover ? 0xFF4AC4FF : 0xFF2C93F5);
-            } else {
-                Draw.round(g, x - 1, y - 1, bw + 2, bh + 2, radius + 1, hover ? 0xFF4A9CFF : 0xFF1D2C52);
-                Draw.round(g, x, y, bw, bh, radius, hover ? 0xFF14244A : 0xFF0A1122);
-            }
-            Text label = Ui.text(item.label);
-            g.drawText(font, label, x + (bw - font.getWidth(label)) / 2, y + (bh - 8) / 2, 0xFFFFFFFF, false);
+            float on = Anim.to("title." + item.label, hover ? 1f : 0f, 16f, 0f);
+            int x = w.getX(), y = w.getY();
+            Draw.round(g, x, y, W, H, 3, ((int) (0x14 + on * 0x22) << 24) | 0xFFFFFF);
+            g.fill(x, y + 3, x + 2, y + H - 3, ((int) (on * 255) << 24) | 0x4A9CFF);
+            g.drawText(font, Ui.text(item.label), x + 9 + Math.round(on * 3), y + 6, hover ? 0xFFFFFFFF : 0xFFC4CCE0, false);
         }
     }
 }

@@ -47,7 +47,7 @@ final class Hud {
         float grow = size * (0.85f + 0.15f * shown);
         x += w * (size - grow) / 2;
         y += h * (size - grow) / 2;
-        if (glass) Glass.panel(g, x, y, w * grow, h * grow, 7 * grow, shown);
+        if (glass) Glass.panel(g, x, y, w * grow, h * grow, 4 * grow, shown);
         // Пока элемент проявляется, видно только стекло: текст появляется следом.
         if (shown < 0.5f) return;
         g.getMatrices().pushMatrix();
@@ -142,8 +142,8 @@ final class Hud {
         float scale = m.m00(), sx = m.m20() + (x + in) * scale, sy = m.m21() + (y + in) * scale;
         m.pushMatrix();
         m.identity();
-        Glass.panel(g, sx, sy, (w - in * 2) * scale, (h - in * 2) * scale, 6 * scale, 1f);
-        if (press > 0.02f) Glass.panel(g, sx, sy, (w - in * 2) * scale, (h - in * 2) * scale, 6 * scale, press, true);
+        Glass.panel(g, sx, sy, (w - in * 2) * scale, (h - in * 2) * scale, 3 * scale, 1f);
+        if (press > 0.02f) Glass.panel(g, sx, sy, (w - in * 2) * scale, (h - in * 2) * scale, 3 * scale, press, true);
         m.popMatrix();
         text(g, label, x + (w - width(label)) / 2, y + (h - 8) / 2, WHITE);
     }
