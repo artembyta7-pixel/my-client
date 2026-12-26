@@ -15,6 +15,7 @@ dependencies {
         def key = name.replace('-', '_')
         if (project.hasProperty(key)) modRuntimeOnly "maven.modrinth:${name}:${project.property(key)}"
     }
+    runtimeOnly fileTree(dir: '../irisdeps', include: '*.jar')
 }
 
 repositories {
