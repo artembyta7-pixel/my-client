@@ -25,6 +25,8 @@ public final class MenuScreen extends Screen {
     private Module.Setting dragging;
     private String search = "";
     private float appear, scroll, scrollTarget;
+    /** Когда первый раз нажали «Сбросить»: второе нажатие подтверждает. */
+    private long resetAsked;
     private long lastFrame = System.nanoTime();
     private final Map<String, Float> anim = new HashMap<>();
 
@@ -64,6 +66,20 @@ public final class MenuScreen extends Screen {
         int w = (panelWidth() - 6) / 2;
         return new int[]{left() + (index % 2) * (w + 6) + w / 2, top() + (index / 2) * STEP + CARD / 2};
     }
+
+    /** Кнопки внизу: 0 — выключить всё, 1 — сбросить всё. */
+    private int[] bottom(int index) {
+        int x = index == 0 ? width / 2 - 75 - 6 - 92 : width / 2 + 75 + 6;
+        return new int[]{x, height - 27, 92, 19};
+    }
+
+    /** Центр нижней кнопки — нужен проверке в игре. */
+    public int[] bottomCenter(int index) {
+        int[] b = bottom(index);
+        return new int[]{b[0] + b[2] / 2, b[1] + b[3] / 2};
+    }
+
+    private boolean askingReset() { return System.currentTimeMillis() - resetAsked < 3000; }
 
     private List<Module> visible() {
         List<Module> list = new ArrayList<>();
@@ -133,7 +149,16 @@ public final class MenuScreen extends Screen {
         else drawSettings(g, mouseX, lx, lw);
         g.disableScissor();
 
-        int sw = 190, sx = (width - sw) / 2, sy = height - 27;
+        for (int i = 0; i < 2; i++) {
+            int[] b = bottom(i);
+            boolean hover = inside(mouseX, mouseY, b[0], b[1], b[2], b[3]);
+            boolean sure = i == 1 && askingReset();
+            Draw.round(g, b[0], b[1], b[2], b[3], 9, fade(sure ? 0xFFD84B5A : hover ? 0x40FFFFFF : 0x22FFFFFF));
+            String label = i == 0 ? "Выключить всё" : sure ? "Точно сбросить?" : "Сбросить всё";
+            text(g, label, b[0] + (b[2] - widthOf(label)) / 2, b[1] + 6, 0xFFFFFFFF);
+        }
+
+        int sw = 150, sx = (width - sw) / 2, sy = height - 27;
         Draw.round(g, sx, sy, sw, 19, 9, fade(0x22FFFFFF));
         boolean caret = System.currentTimeMillis() / 500 % 2 == 0;
         if (search.isEmpty()) text(g, "Поиск функций…", sx + (sw - widthOf("Поиск функций…")) / 2, sy + 6, 0xFF80808C);
@@ -204,6 +229,19 @@ public final class MenuScreen extends Screen {
                 open(null);
                 return true;
             }
+        }
+        for (int i = 0; i < 2; i++) {
+            int[] b = bottom(i);
+            if (button != 0 || !inside(mx, my, b[0], b[1], b[2], b[3])) continue;
+            if (i == 0) {
+                Modules.disableAll();
+            } else if (askingReset()) {
+                Modules.reset();
+                resetAsked = 0;
+            } else {
+                resetAsked = System.currentTimeMillis();
+            }
+            return true;
         }
         int lx = left(), lw = panelWidth();
         if (!inside(mx, my, lx, top(), lw, viewHeight())) return true;

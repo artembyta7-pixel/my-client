@@ -57,8 +57,6 @@ public final class Modules {
                 .slider("g", "Зелёный", 0, 255, 5, 0)
                 .slider("b", "Синий", 0, 255, 5, 0)
                 .choice("stars", "Звёзды на небе", 1, "Нет", "Да"));
-        add(new Module("fog", "Туман", "Дальность видимости", Category.SKY, false)
-                .slider("distance", "Дальность, раз", 0.25, 5, 0.25, 3));
         add(new Module("light", "Яркость", "Видно в темноте", Category.SKY, true));
         add(new Module("particles", "Частицы игры", "Сколько показывать", Category.SKY, false)
                 .slider("percent", "Частиц, %", 0, 100, 5, 30));
@@ -74,7 +72,6 @@ public final class Modules {
         add(new Module("third", "Дальность камеры", "Вид от третьего лица", Category.CAMERA, false)
                 .slider("distance", "Расстояние", 2, 16, 0.5, 6));
 
-        add(new Module("sprint", "Автоспринт", "Бежать без Ctrl", Category.CAMERA, false));
 
         add(new Module("clock", "Часы", "Настоящее время", Category.HUD, false));
         add(new Module("session", "Время в игре", "Сколько вы играете", Category.HUD, false));
@@ -106,6 +103,22 @@ public final class Modules {
     private static void add(Module m) { ALL.put(m.id, m); }
 
     public static Iterable<Module> all() { return ALL.values(); }
+
+    /** Выключает все функции, настройки остаются. */
+    public static void disableAll() {
+        for (Module m : ALL.values()) m.enabled = false;
+        save();
+    }
+
+    /** Всё как при первом запуске: выключено, настройки и расположение элементов сброшены. */
+    public static void reset() {
+        for (Module m : ALL.values()) {
+            m.enabled = false;
+            for (Module.Setting s : m.settings) s.value = s.initial;
+        }
+        Layout.SAVED.clear();
+        save();
+    }
 
     public static Module get(String id) { return ALL.get(id); }
 

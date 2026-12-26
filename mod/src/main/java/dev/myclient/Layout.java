@@ -21,6 +21,8 @@ public final class Layout {
         return new int[]{x, y};
     }
 
+    public static int saved() { return SAVED.size(); }
+
     /** Текущее положение элемента или null — нужно проверке в игре. */
     public static int[] rect(String id) { return RECTS.get(id); }
 }

@@ -27,10 +27,10 @@ jobs:
       - name: Версии модов на плавность
         run: |
           mkdir -p out && echo '[]' > out/mods.json
-          for p in sodium lithium; do
+          for p in sodium lithium immediatelyfast ferrite-core; do
             v=$(curl -sSf -A my-client "https://api.modrinth.com/v2/project/$p/version?game_versions=%5B%221.21.11%22%5D&loaders=%5B%22fabric%22%5D" \
                 | jq -c '[.[] | select(.version_type=="release")][0]')
-            echo "ORG_GRADLE_PROJECT_$p=$(echo "$v" | jq -r .id)" >> "$GITHUB_ENV"
+            echo "ORG_GRADLE_PROJECT_${p//-/_}=$(echo "$v" | jq -r .id)" >> "$GITHUB_ENV"
             echo "$v" | jq --arg n "$p" '{name:$n, version:.version_number} + ([.files[] | select(.primary)][0] | {url, sha1:.hashes.sha1})' > one.json
             jq --slurpfile o one.json '. + $o' out/mods.json > all.json && mv all.json out/mods.json
           done

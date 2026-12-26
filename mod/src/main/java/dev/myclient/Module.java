@@ -14,13 +14,13 @@ public final class Module {
     /** Ползунок, либо выбор из списка, если options не пустой. */
     public static final class Setting {
         public final String key, name;
-        public final double min, max, step;
+        public final double min, max, step, initial;
         public final String[] options;
         public double value;
 
         Setting(String key, String name, double min, double max, double step, double value, String[] options) {
             this.key = key; this.name = name; this.min = min; this.max = max; this.step = step;
-            this.value = value; this.options = options;
+            this.value = value; this.initial = value; this.options = options;
         }
 
         public void set(double v) {

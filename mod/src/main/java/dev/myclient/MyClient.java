@@ -59,11 +59,6 @@ public final class MyClient implements ClientModInitializer {
         }
         Effects.tick(client);
         Chests.tick(client);
-        if (Modules.on("sprint") && client.options.forwardKey.isPressed() && !client.player.isSneaking()
-                && !client.player.isUsingItem() && client.player.getHungerManager().getFoodLevel() > 6
-                && !client.player.horizontalCollision) {
-            client.player.setSprinting(true);
-        }
         optimize(client);
         nightVision(client);
     }

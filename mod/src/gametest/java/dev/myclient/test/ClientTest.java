@@ -77,19 +77,19 @@ public class ClientTest implements FabricClientGameTest {
                     ((MenuScreen) client.currentScreen).tabCenter(Module.Category.SKY)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
             click(context, card(context, 0), GLFW.GLFW_MOUSE_BUTTON_LEFT);
             check(context, "вкладка Небо включает цвет неба", () -> Modules.get("sky").enabled);
-            context.getInput().typeChars("туман");
+            context.getInput().typeChars("облак");
             context.waitTicks(10);
             context.takeScreenshot("4-search");
             click(context, card(context, 0), GLFW.GLFW_MOUSE_BUTTON_LEFT);
-            check(context, "поиск находит туман", () -> Modules.get("fog").enabled);
+            check(context, "поиск находит облака", () -> Modules.get("opt_clouds").enabled);
             check(context, "настройки сохраняются в файл", () -> {
-                Modules.get("fog").enabled = false;
+                Modules.get("opt_clouds").enabled = false;
                 Modules.load();
-                return Modules.get("fog").enabled;
+                return Modules.get("opt_clouds").enabled;
             });
             context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
             context.waitForScreen(null);
-            context.runOnClient(client -> Modules.get("fog").enabled = false);
+            context.runOnClient(client -> Modules.get("opt_clouds").enabled = false);
             context.waitTicks(40);
             context.takeScreenshot("5-black-sky");
 
@@ -137,6 +137,24 @@ public class ClientTest implements FabricClientGameTest {
             context.waitTicks(3);
             context.takeScreenshot("7-third-person");
             MixinEnvironment.getCurrentEnvironment().audit();
+            // Кнопки «Выключить всё» и «Сбросить всё».
+            context.runOnClient(client -> client.options.setPerspective(Perspective.FIRST_PERSON));
+            context.getInput().holdKeyFor(GLFW.GLFW_KEY_RIGHT_SHIFT, 3);
+            context.waitForScreen(MenuScreen.class);
+            context.waitTicks(20);
+            context.takeScreenshot("8-buttons");
+            click(context, context.computeOnClient(client -> ((MenuScreen) client.currentScreen).bottomCenter(0)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            check(context, "выключить всё", () -> {
+                for (Module m : Modules.all()) if (m.enabled) return false;
+                return Modules.get("sky").num("b") == 90;
+            });
+            int[] reset = context.computeOnClient(client -> ((MenuScreen) client.currentScreen).bottomCenter(1));
+            click(context, reset, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            check(context, "сброс ждёт подтверждения", () -> Modules.get("sky").num("b") == 90);
+            click(context, reset, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            check(context, "сброс настроек", () -> Modules.get("sky").num("b") == 0 && dev.myclient.Layout.saved() == 0);
+            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            context.waitForScreen(null);
             context.runOnClient(client -> {
                 for (Module m : Modules.all()) m.enabled = false;
                 client.options.setPerspective(Perspective.FIRST_PERSON);
