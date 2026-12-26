@@ -154,6 +154,32 @@ public class ClientTest implements FabricClientGameTest {
             context.takeScreenshot("7b-effects");
             context.getInput().releaseKey(GLFW.GLFW_KEY_W);
             MixinEnvironment.getCurrentEnvironment().audit();
+            // Объёмные эффекты крупно: кольцо, след, рамка блока, кольцо у цели.
+            context.runOnClient(client -> {
+                for (Module m : Modules.all()) m.enabled = false;
+                for (String id : new String[]{"jump", "trail", "ring", "block", "target", "marker", "third"}) {
+                    Modules.get(id).enabled = true;
+                }
+                Modules.get("third").settings.get(0).set(4);
+                client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+            });
+            world.getServer().runCommand("kill @e[type=!player]");
+            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 35");
+            context.waitTicks(30);
+            context.getInput().holdKey(GLFW.GLFW_KEY_A);
+            context.getInput().holdKeyFor(GLFW.GLFW_KEY_SPACE, 2);
+            context.waitTicks(5);
+            context.takeScreenshot("7c-jump");
+            context.getInput().releaseKey(GLFW.GLFW_KEY_A);
+            context.waitTicks(20);
+            context.runOnClient(client -> client.options.setPerspective(Perspective.FIRST_PERSON));
+            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 20");
+            world.getServer().runCommand("execute at @p run summon pig ~ ~ ~2.2 {NoAI:1b}");
+            context.waitTicks(30);
+            context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            context.waitTicks(3);
+            context.takeScreenshot("7d-target");
+
             // Кнопки «Выключить всё» и «Сбросить всё».
             context.runOnClient(client -> client.options.setPerspective(Perspective.FIRST_PERSON));
             context.getInput().holdKeyFor(GLFW.GLFW_KEY_RIGHT_SHIFT, 3);

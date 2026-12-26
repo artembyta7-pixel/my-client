@@ -65,7 +65,7 @@ final class Hud {
         int sw = g.getScaledWindowWidth(), sh = g.getScaledWindowHeight();
         watermark(g, client);
         coords(g, client);
-        modules(g, sw);
+        modules(g, sw, sh);
         keys(g, client, sw, sh);
         armor(g, client, editing, sw, sh);
         potions(g, client, editing);
@@ -98,17 +98,23 @@ final class Hud {
     }
 
     /** Список включённых функций справа сверху. */
-    private static void modules(DrawContext g, int sw) {
+    private static void modules(DrawContext g, int sw, int sh) {
         List<Module> list = new ArrayList<>();
-        for (Module m : Modules.all()) if (m.enabled && m.category != Module.Category.HUD) list.add(m);
+        for (Module m : Modules.all()) {
+            if (m.enabled && m.category != Module.Category.HUD && m.category != Module.Category.SPEED) list.add(m);
+        }
         list.sort(Comparator.comparingInt((Module m) -> -width(m.name)));
+        // Список не длиннее, чем свободное место над клавишами.
+        int fits = Math.max(3, (sh - 125) / 12);
+        if (list.size() > fits) list = list.subList(0, fits);
         int w = 40;
         for (Module m : list) w = Math.max(w, width(m.name) + 16);
         int h = Math.max(1, list.size()) * 12 + 6, total = w;
+        List<Module> shown = list;
         element(g, "modules", sw - w - 5, 5, w, h, Modules.on("modules") && !list.isEmpty(), true, () -> {
-            for (int i = 0; i < list.size(); i++) {
+            for (int i = 0; i < shown.size(); i++) {
                 int color = 0xFF000000 | Modules.gradient(i);
-                text(g, list.get(i).name, total - 9 - width(list.get(i).name), 5 + i * 12, WHITE);
+                text(g, shown.get(i).name, total - 9 - width(shown.get(i).name), 5 + i * 12, WHITE);
                 Draw.round(g, total - 5, 4 + i * 12, 2, 10, 1, color);
             }
         });
@@ -123,7 +129,8 @@ final class Hud {
             key(g, "d", "D", 48, 24, 22, 22, o.rightKey.isPressed());
             key(g, "l", "ЛКМ", 0, 48, 34, 22, o.attackKey.isPressed());
             key(g, "r", "ПКМ", 36, 48, 34, 22, o.useKey.isPressed());
-            key(g, "j", "━━", 0, 72, 70, 20, o.jumpKey.isPressed());
+            key(g, "j", "", 0, 72, 70, 20, o.jumpKey.isPressed());
+            Draw.round(g, 23, 81, 24, 2, 1, WHITE);
         });
     }
 
@@ -149,7 +156,7 @@ final class Hud {
         }
         int w = Math.max(1, worn.size()) * 24 + 8;
         boolean visible = Modules.on("armor") && (!worn.isEmpty() || editing);
-        element(g, "armor", sw / 2 + 96, sh - 40, worn.isEmpty() ? width("Броня") + 16 : w, 34, visible, true, () -> {
+        element(g, "armor", sw / 2 - 96 - w, sh - 40, worn.isEmpty() ? width("Броня") + 16 : w, 34, visible, true, () -> {
             if (worn.isEmpty()) text(g, "Броня", 8, 13, WHITE);
             int x = 4;
             for (ItemStack stack : worn) {

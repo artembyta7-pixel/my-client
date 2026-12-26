@@ -117,6 +117,15 @@ public final class World3D {
                 quad(previous.at.add(0, 0.15, 0), point.at.add(0, 0.15, 0), point.at.add(0, 1.1, 0),
                         previous.at.add(0, 1.1, 0), argb(fade * 0.45f, rgb));
                 GizmoDrawing.line(previous.at.add(0, 1.1, 0), point.at.add(0, 1.1, 0), argb(fade, rgb), 2f);
+                // Плоская лента под ногами: стоящую сзади камера видит только с ребра.
+                Vec3d step = point.at.subtract(previous.at);
+                double length = Math.hypot(step.x, step.z);
+                if (length > 1e-4) {
+                    Vec3d side = new Vec3d(-step.z / length * 0.22 * fade, 0, step.x / length * 0.22 * fade);
+                    quad(previous.at.add(side).add(0, 0.06, 0), point.at.add(side).add(0, 0.06, 0),
+                            point.at.subtract(side).add(0, 0.06, 0), previous.at.subtract(side).add(0, 0.06, 0),
+                            argb(fade * 0.75f, rgb));
+                }
             }
             previous = point;
             i++;

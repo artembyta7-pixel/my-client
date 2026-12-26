@@ -30,7 +30,7 @@ void main() {
     back.g = texture(Sampler0, (gl_FragCoord.xy + shift) / size).g;
     back.b = texture(Sampler0, (gl_FragCoord.xy + shift * 0.88) / size).b;
 
-    vec3 color = mix(back, vec3(0.035, 0.05, 0.10), 0.50);
+    vec3 color = mix(back, vec3(0.030, 0.045, 0.10), 0.62);
     color = mix(color, vec3(0.20, 0.46, 1.0), bright * 0.55);
     float top = clamp(0.5 - p.y / (2.0 * halfSize.y), 0.0, 1.0);
     color += vec3(0.07) * top * top;
