@@ -1,5 +1,6 @@
 package dev.myclient.mixin;
 
+import dev.myclient.Chests;
 import dev.myclient.Modules;
 import dev.myclient.MyClient;
 import net.minecraft.client.MinecraftClient;
@@ -25,7 +26,9 @@ public class GameRendererMixin {
         if (Modules.on("zoom") && client.currentScreen == null && MyClient.keyDown(GLFW.GLFW_KEY_C)) {
             fov /= (float) Modules.num("zoom", "power");
         }
-        cir.setReturnValue(Math.min(170f, fov));
+        fov = Math.min(170f, fov);
+        Chests.fov = fov;
+        cir.setReturnValue(fov);
     }
 
     @Inject(method = "getBasicProjectionMatrix", at = @At("RETURN"))

@@ -104,6 +104,7 @@ public class ClientTest implements FabricClientGameTest {
             });
             context.waitTicks(40);
             check(context, "сундуки найдены", () -> dev.myclient.Chests.count() == 2);
+            check(context, "рамки сундуков нарисованы", () -> dev.myclient.Chests.drawn() == 2);
             context.takeScreenshot("5a-chests");
 
             // Перетаскивание при открытом чате.

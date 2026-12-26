@@ -10,7 +10,6 @@ import net.minecraft.client.option.CloudRenderMode;
 import net.minecraft.client.option.SimpleOption;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.util.ActionResult;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
@@ -40,7 +39,6 @@ public final class MyClient implements ClientModInitializer {
             return ActionResult.PASS;
         });
         Editor.register();
-        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(context -> Chests.draw());
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
     }
 
