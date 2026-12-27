@@ -291,6 +291,7 @@ public class ClientTest implements FabricClientGameTest {
             context.runOnClient(client -> {
                 Modules.get("shaders").enabled = false;
                 Modules.get("sky").enabled = false;
+                Modules.get("sky").settings.get(2).set(90);
             });
             context.waitTicks(40);
             // Новые элементы на экране.
