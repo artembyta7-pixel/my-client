@@ -164,7 +164,7 @@ public final class MenuScreen extends Screen {
             boolean sure = i == 1 && askingReset();
             boolean hover = inside(mouseX, mouseY, b);
             Glass.panel(g, b[0], b[1], b[2], b[3], radius(), appear, hover || sure);
-            String label = i == 0 ? "Выключить всё" : sure ? "Точно?" : "Сбросить";
+            String label = i == 0 ? "Выкл. всё" : sure ? "Точно?" : "Сбросить";
             text(g, label, b[0] + 6, b[1] + 4, sure ? 0xFFFF9AA6 : hover ? WHITE : SOFT);
         }
 
