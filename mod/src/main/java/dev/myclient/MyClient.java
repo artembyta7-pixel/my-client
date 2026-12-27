@@ -64,6 +64,7 @@ public final class MyClient implements ClientModInitializer {
         Effects.tick(client);
         optimize(client);
         Shaders.tick(client);
+        Alerts.tick(client);
         nightVision(client);
         if (Modules.on("time")) client.world.setTime(client.world.getTime(), Modules.dayTime(), false);
     }
@@ -93,15 +94,16 @@ public final class MyClient implements ClientModInitializer {
     private void optimize(MinecraftClient client) {
         var o = client.options;
         override("opt_distance", Modules.boost("opt_distance"), o.getViewDistance(), (int) Modules.num("opt_distance", "chunks"));
-        override("opt_sim", Modules.boost("opt_sim"), o.getSimulationDistance(), 5);
+        override("opt_sim", Modules.boost("opt_distance"), o.getSimulationDistance(), (int) Modules.num("opt_distance", "sim"));
         override("opt_entities", Modules.boost("opt_entities"), o.getEntityDistanceScaling(),
                 Modules.num("opt_entities", "percent") / 100.0);
-        override("opt_shadows", Modules.boost("opt_shadows"), o.getEntityShadows(), false);
+        override("opt_shadows", Modules.boost("opt_entities"), o.getEntityShadows(), false);
         override("opt_clouds", Modules.boost("opt_clouds"), o.getCloudRenderMode(), CloudRenderMode.OFF);
-        override("opt_light", Modules.boost("opt_light"), o.getAo(), false);
-        override("opt_biome", Modules.boost("opt_biome"), o.getBiomeBlendRadius(), 0);
-        override("opt_leaves", Modules.boost("opt_leaves"), o.getCutoutLeaves(), false);
-        override("opt_transparency", Modules.boost("opt_transparency"), o.getImprovedTransparency(), false);
+        boolean simple = Modules.boost("opt_graphics");
+        override("opt_light", simple, o.getAo(), false);
+        override("opt_biome", simple, o.getBiomeBlendRadius(), 0);
+        override("opt_leaves", simple, o.getCutoutLeaves(), false);
+        override("opt_transparency", simple, o.getImprovedTransparency(), false);
         override("opt_vsync", Modules.boost("opt_vsync"), o.getEnableVsync(), false);
         override("opt_vsync.fps", Modules.boost("opt_vsync"), o.getMaxFps(), 260);
         override("opt_blur", Modules.boost("opt_blur"), o.getMenuBackgroundBlurriness(), 0);

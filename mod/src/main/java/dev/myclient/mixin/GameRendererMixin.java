@@ -43,7 +43,7 @@ public class GameRendererMixin {
         float dt = Math.min(0.1f, (now - myclient$zoomTime) / 1e9f);
         myclient$zoomTime = now;
         float wanted = zooming ? (float) Modules.num("zoom", "power") : 1f;
-        myclient$zoom += (wanted - myclient$zoom) * (1f - (float) Math.exp(-14 * dt));
+        myclient$zoom += (wanted - myclient$zoom) * (1f - (float) Math.exp(-Modules.num("zoom", "smooth") * dt));
         fov /= myclient$zoom;
         fov = Math.min(170f, fov);
         cir.setReturnValue(fov);

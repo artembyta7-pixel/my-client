@@ -5,6 +5,10 @@
   "client": [
     "CameraMixin",
     "DrawContextInvoker",
+    "PressableWidgetMixin",
+    "SliderWidgetMixin",
+    "FireMixin",
+    "SkyTintMixin",
     "ClientWorldMixin",
     "StatusEffectsMixin",
     "FogRendererMixin",

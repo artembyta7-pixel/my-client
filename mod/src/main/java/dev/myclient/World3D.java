@@ -38,7 +38,7 @@ public final class World3D {
 
     /** Кого ударили за последние три секунды. */
     static LivingEntity hitTarget() {
-        if (hit == null || !hit.isAlive() || System.currentTimeMillis() - hitAt > 3000) return null;
+        if (hit == null || !hit.isAlive() || System.currentTimeMillis() - hitAt > Modules.num("ring", "seconds") * 1000) return null;
         return hit;
     }
 
@@ -85,9 +85,10 @@ public final class World3D {
 
     private static void rings() {
         long now = System.currentTimeMillis();
-        RINGS.removeIf(r -> now - r.born > 800 || !Modules.on("jump"));
+        float life = (float) Modules.num("jump", "time");
+        RINGS.removeIf(r -> now - r.born > life || !Modules.on("jump"));
         for (Ring r : RINGS) {
-            float t = (now - r.born) / 800f;
+            float t = (now - r.born) / life;
             double radius = Modules.num("jump", "size") * (1 - Math.pow(1 - t, 3));
             float fade = 1 - t;
             for (int i = 0; i < 64; i++) {
@@ -111,16 +112,17 @@ public final class World3D {
             return;
         }
         if (TRAIL.isEmpty() || TRAIL.peekLast().at.squaredDistanceTo(pos) > 0.004) TRAIL.addLast(new Point(pos, now));
-        while (!TRAIL.isEmpty() && now - TRAIL.peekFirst().born > 600) TRAIL.removeFirst();
+        while (!TRAIL.isEmpty() && now - TRAIL.peekFirst().born > Modules.num("trail", "time")) TRAIL.removeFirst();
         Point previous = null;
         int i = 0;
         for (Point point : TRAIL) {
             if (previous != null && previous.at.squaredDistanceTo(point.at) < 9) {
-                float fade = 1 - (now - point.born) / 600f;
+                float fade = 1 - (float) ((now - point.born) / Modules.num("trail", "time"));
+                double top = Modules.num("trail", "height");
                 int rgb = Modules.rgb("trail", i / 40f);
-                quad(previous.at.add(0, 0.15, 0), point.at.add(0, 0.15, 0), point.at.add(0, 1.1, 0),
-                        previous.at.add(0, 1.1, 0), argb(fade * 0.45f, rgb));
-                GizmoDrawing.line(previous.at.add(0, 1.1, 0), point.at.add(0, 1.1, 0), argb(fade, rgb), 2f);
+                quad(previous.at.add(0, 0.15, 0), point.at.add(0, 0.15, 0), point.at.add(0, top, 0),
+                        previous.at.add(0, top, 0), argb(fade * 0.45f, rgb));
+                GizmoDrawing.line(previous.at.add(0, top, 0), point.at.add(0, top, 0), argb(fade, rgb), 2f);
                 // Плоская лента под ногами: стоящую сзади камера видит только с ребра.
                 Vec3d step = point.at.subtract(previous.at);
                 double length = Math.hypot(step.x, step.z);
@@ -138,8 +140,8 @@ public final class World3D {
 
     private static void hat(ClientPlayerEntity p, Vec3d pos) {
         Vec3d base = pos.add(0, p.getHeight() - 0.02, 0);
-        Vec3d apex = base.add(0, 0.34, 0);
-        double radius = 0.62, spin = System.currentTimeMillis() % 6000 / 6000.0;
+        Vec3d apex = base.add(0, Modules.num("hat", "height"), 0);
+        double radius = Modules.num("hat", "size"), spin = System.currentTimeMillis() % 6000 / 6000.0;
         for (int i = 0; i < 48; i++) {
             double a = Math.PI * 2 * i / 48, b = Math.PI * 2 * (i + 1) / 48;
             int rgb = Modules.rgb("hat", (float) (i / 48.0 + spin));
@@ -150,7 +152,8 @@ public final class World3D {
     }
 
     private static void targetRing(LivingEntity target, Vec3d pos) {
-        double time = System.currentTimeMillis() % 1600 / 1600.0 * Math.PI * 2;
+        long period = (long) (1600 / Modules.num("ring", "speed"));
+        double time = System.currentTimeMillis() % period / (double) period * Math.PI * 2;
         double height = target.getHeight() * (0.5 - 0.5 * Math.cos(time));
         double direction = Math.sin(time) >= 0 ? -1 : 1;
         double radius = target.getWidth() * 0.85;
@@ -185,6 +188,6 @@ public final class World3D {
                 overlay.maxY + (wanted.maxY - overlay.maxY) * k, overlay.maxZ + (wanted.maxZ - overlay.maxZ) * k);
         int rgb = Modules.rgb("block");
         float fill = (float) Modules.num("block", "fill") / 100f;
-        GizmoDrawing.box(overlay, DrawStyle.filledAndStroked(argb(1f, rgb), 2.5f, argb(fill, rgb)));
+        GizmoDrawing.box(overlay, DrawStyle.filledAndStroked(argb(1f, rgb), (float) Modules.num("block", "line"), argb(fill, rgb)));
     }
 }

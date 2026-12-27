@@ -76,8 +76,8 @@ public final class TitleMenu {
             boolean hover = w.isHovered() || w.isSelected();
             float on = Anim.to("title." + item.label, hover ? 1f : 0f, 16f, 0f);
             int x = w.getX(), y = w.getY();
-            Draw.round(g, x, y, W, H, 3, ((int) (0x14 + on * 0x22) << 24) | 0xFFFFFF);
-            g.fill(x, y + 3, x + 2, y + H - 3, ((int) (on * 255) << 24) | 0x4A9CFF);
+            Glass.panel(g, x, y, W, H, 8, 1f);
+            if (on > 0.02f) Glass.panel(g, x, y, W, H, 8, on, true);
             g.drawText(font, Ui.text(item.label), x + 9 + Math.round(on * 3), y + 6, hover ? 0xFFFFFFFF : 0xFFC4CCE0, false);
         }
     }

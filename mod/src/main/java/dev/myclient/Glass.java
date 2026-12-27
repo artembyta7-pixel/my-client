@@ -43,7 +43,7 @@ public final class Glass {
             .withDepthWrite(false)
             .build();
 
-    private static SimpleFramebuffer half, quarter, blurred, result;
+    private static SimpleFramebuffer half, quarter, blurred, result, plain;
     /** Стекло рисовали в прошлом кадре — значит, копию мира надо обновлять. */
     private static int wanted = 3;
 
@@ -92,10 +92,14 @@ public final class Glass {
         int alpha = Math.round(Math.max(0, Math.min(1, opacity)) * 255);
         if (alpha <= 0 || w <= 0 || h <= 0) return;
         wanted = 3;
+        // Вне мира (и без размытия) за стеклом ровный тёмно-синий цвет: кромка и блики остаются.
+        SimpleFramebuffer back = result;
         if (client.world == null || result == null || Modules.boost("opt_blur")) {
-            Draw.round(g, Math.round(x), Math.round(y), Math.round(w), Math.round(h), Math.round(radius),
-                    (alpha * 0xD0 / 255 << 24) | (bright ? 0x2456E6 : 0x0B1124));
-            return;
+            if (plain == null) {
+                plain = new SimpleFramebuffer("moon plain", 4, 4, false);
+                RenderSystem.getDevice().createCommandEncoder().clearColorTexture(plain.getColorAttachment(), 0xFF24345E);
+            }
+            back = plain;
         }
         int s = (int) client.getWindow().getScaleFactor();
         // Половины сторон кратны четырём пикселям: так они без потерь помещаются в цвет вершины.
@@ -106,7 +110,7 @@ public final class Glass {
         int px = hw * 4, py = hh * 4;
         g.getMatrices().pushMatrix();
         g.getMatrices().scale(1f / s, 1f / s);
-        ((DrawContextInvoker) g).myclient$quad(GLASS, result.getColorAttachmentView(),
+        ((DrawContextInvoker) g).myclient$quad(GLASS, back.getColorAttachmentView(),
                 RenderSystem.getSamplerCache().get(FilterMode.LINEAR),
                 cx - px, cy - py, cx + px, cy + py, -px, px, -py, py, color);
         g.getMatrices().popMatrix();

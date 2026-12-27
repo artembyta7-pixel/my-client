@@ -277,6 +277,49 @@ public class ClientTest implements FabricClientGameTest {
                     .options.getViewDistance().getValue() == 10);
             context.runOnClient(client -> client.options.getViewDistance().setValue(far));
 
+            // Цвет неба поверх шейдеров.
+            context.runOnClient(client -> {
+                for (Module m : Modules.all()) m.enabled = false;
+                Modules.get("shaders").enabled = true;
+                Modules.get("sky").enabled = true;
+                Modules.get("sky").settings.get(0).set(120);
+                Modules.get("sky").settings.get(2).set(160);
+            });
+            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 0");
+            context.waitTicks(100);
+            context.takeScreenshot("10-sky-shaders");
+            context.runOnClient(client -> {
+                Modules.get("shaders").enabled = false;
+                Modules.get("sky").enabled = false;
+            });
+            context.waitTicks(40);
+            // Новые элементы на экране.
+            world.getServer().runCommand("gamemode survival @p");
+            world.getServer().runCommand("item replace entity @p weapon.offhand with totem_of_undying");
+            world.getServer().runCommand("give @p arrow 32");
+            world.getServer().runCommand("item replace entity @p armor.head with iron_helmet[damage=155]");
+            context.runOnClient(client -> {
+                for (String id : new String[]{"items", "compass", "death", "warn", "lowhp", "armor", "keys", "coords", "watermark"}) {
+                    Modules.get(id).enabled = true;
+                }
+            });
+            world.getServer().runCommand("damage @p 16 minecraft:generic");
+            context.waitTicks(30);
+            context.takeScreenshot("11-hud");
+            context.runOnClient(client -> {
+                for (Module m : Modules.all()) m.enabled = false;
+            });
+            // Обычные кнопки игры тоже стеклянные.
+            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            context.waitTicks(20);
+            context.takeScreenshot("12-pause");
+            context.runOnClient(client -> client.setScreen(
+                    new net.minecraft.client.gui.screen.option.SoundOptionsScreen(client.currentScreen, client.options)));
+            context.waitTicks(20);
+            context.takeScreenshot("13-sliders");
+            context.runOnClient(client -> client.setScreen(null));
+            context.waitTicks(10);
+
             // Кнопки «Выключить всё» и «Сбросить всё».
             context.runOnClient(client -> client.options.setPerspective(Perspective.FIRST_PERSON));
             context.getInput().holdKeyFor(GLFW.GLFW_KEY_RIGHT_SHIFT, 3);

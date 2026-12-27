@@ -51,7 +51,7 @@ public final class Effects {
         if (kind == 2 && ThreadLocalRandom.current().nextInt(4) != 0) return;
         for (int i = 0; i < amount; i++) {
             if (ThreadLocalRandom.current().nextInt(3) != 0) continue;
-            double angle = rnd(0, Math.PI * 2), distance = rnd(2, 12);
+            double angle = rnd(0, Math.PI * 2), distance = rnd(2, Modules.num("air", "radius"));
             double x = p.getX() + Math.cos(angle) * distance, z = p.getZ() + Math.sin(angle) * distance;
             double y = p.getY() + rnd(0, 5);
             ParticleEffect effect = switch (kind) {

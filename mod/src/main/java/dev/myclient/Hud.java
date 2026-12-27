@@ -47,7 +47,7 @@ final class Hud {
         float grow = size * (0.85f + 0.15f * shown);
         x += w * (size - grow) / 2;
         y += h * (size - grow) / 2;
-        if (glass) Glass.panel(g, x, y, w * grow, h * grow, 4 * grow, shown);
+        if (glass) Glass.panel(g, x, y, w * grow, h * grow, radius() * grow, shown * opacity());
         // Пока элемент проявляется, видно только стекло: текст появляется следом.
         if (shown < 0.5f) return;
         g.getMatrices().pushMatrix();
@@ -71,14 +71,104 @@ final class Hud {
         potions(g, client, editing);
         target(g, client, editing, sw, sh);
         hitMarker(g);
+        items(g, client, editing, sh);
+        compass(g, client, sw);
+        death(g, client, editing, sw);
+        warn(g, editing, sw, sh);
+        lowHealth(g, client, sw, sh);
+    }
+
+    private static float radius() { return (float) Modules.num("glass", "radius"); }
+
+    private static float opacity() { return (float) Modules.num("glass", "opacity") / 100f; }
+
+    private static void items(DrawContext g, MinecraftClient client, boolean editing, int sh) {
+        var wanted = new net.minecraft.item.Item[]{net.minecraft.item.Items.TOTEM_OF_UNDYING, net.minecraft.item.Items.GOLDEN_APPLE,
+                net.minecraft.item.Items.ENCHANTED_GOLDEN_APPLE, net.minecraft.item.Items.ENDER_PEARL, net.minecraft.item.Items.ARROW};
+        List<ItemStack> found = new ArrayList<>();
+        List<Integer> counts = new ArrayList<>();
+        for (var item : wanted) {
+            int count = client.player.getInventory().count(item);
+            if (count > 0) {
+                found.add(new ItemStack(item));
+                counts.add(count);
+            }
+        }
+        boolean visible = Modules.on("items") && (!found.isEmpty() || editing);
+        int w = found.isEmpty() ? width("Предметы") + 16 : found.size() * 36 + 8;
+        element(g, "items", 5, sh - 90, w, 24, visible, true, () -> {
+            if (found.isEmpty()) text(g, "Предметы", 8, 8, WHITE);
+            for (int i = 0; i < found.size(); i++) {
+                g.drawItem(found.get(i), 5 + i * 36, 4);
+                text(g, String.valueOf(counts.get(i)), 23 + i * 36, 9, WHITE);
+            }
+        });
+    }
+
+    private static void compass(DrawContext g, MinecraftClient client, int sw) {
+        String[] names = {"Ю", "ЮЗ", "З", "СЗ", "С", "СВ", "В", "ЮВ"};
+        float yaw = client.player.getYaw();
+        element(g, "compass", sw / 2 - 90, 4, 180, 17, Modules.on("compass"), true, () -> {
+            for (int i = 0; i < 8; i++) {
+                float off = net.minecraft.util.math.MathHelper.wrapDegrees(i * 45 - yaw);
+                if (Math.abs(off) > 80) continue;
+                int x = Math.round(90 + off);
+                text(g, names[i], x - width(names[i]) / 2, 5, i % 2 == 0 ? WHITE : MUTED);
+            }
+            g.fill(90, 1, 91, 4, 0xFF5FA8FF);
+        });
+    }
+
+    private static void death(DrawContext g, MinecraftClient client, boolean editing, int sw) {
+        var last = client.player.getLastDeathPos()
+                .filter(d -> d.dimension() == client.world.getRegistryKey()).orElse(null);
+        boolean visible = Modules.on("death") && (last != null || editing);
+        String s = "Метка смерти";
+        if (last != null) {
+            BlockPos at = last.pos();
+            double dx = at.getX() + 0.5 - client.player.getX(), dz = at.getZ() + 0.5 - client.player.getZ();
+            float turn = net.minecraft.util.math.MathHelper.wrapDegrees(
+                    (float) Math.toDegrees(Math.atan2(-dx, dz)) - client.player.getYaw());
+            String where = Math.abs(turn) < 25 ? "прямо" : Math.abs(turn) > 155 ? "назад" : turn > 0 ? "правее" : "левее";
+            s = "Вещи: " + (int) Math.hypot(dx, dz) + " м, " + where + "  (" + at.getX() + " " + at.getY() + " " + at.getZ() + ")";
+        }
+        String line = s;
+        element(g, "death", sw / 2 - (width(s) + 16) / 2, 24, width(s) + 16, 17, visible, true, () -> text(g, line, 8, 5, WHITE));
+    }
+
+    private static void warn(DrawContext g, boolean editing, int sw, int sh) {
+        String s = Alerts.text != null ? "Прочность на исходе — " + Alerts.text : "Прочность на исходе";
+        boolean visible = Modules.on("warn") && (Alerts.text != null || editing);
+        element(g, "warn", sw / 2 - (width(s) + 16) / 2, sh / 2 - 44, width(s) + 16, 19, visible, true,
+                () -> text(g, s, 8, 6, 0xFFFFC0C6));
+    }
+
+    private static void lowHealth(DrawContext g, MinecraftClient client, int sw, int sh) {
+        boolean low = Modules.on("lowhp") && !client.player.isCreative() && !client.player.isSpectator()
+                && client.player.getHealth() <= Modules.num("lowhp", "hearts") * 2;
+        float shown = Anim.to("lowhp", low ? 1f : 0f, 6f, 0f);
+        if (shown < 0.02f) return;
+        float pulse = (float) (0.75 + 0.25 * Math.sin(System.currentTimeMillis() / 220.0));
+        for (int i = 0; i < 16; i++) {
+            float fade = (1 - i / 16f) * (1 - i / 16f);
+            int color = ((int) (150 * fade * shown * pulse) << 24) | 0xE0202C;
+            int d = i * 3;
+            g.fill(d, d, sw - d, d + 3, color);
+            g.fill(d, sh - d - 3, sw - d, sh - d, color);
+            g.fill(d, d + 3, d + 3, sh - d - 3, color);
+            g.fill(sw - d - 3, d + 3, sw - d, sh - d - 3, color);
+        }
     }
 
     private static void watermark(DrawContext g, MinecraftClient client) {
         PlayerListEntry entry = client.getNetworkHandler() == null ? null
                 : client.getNetworkHandler().getPlayerListEntry(client.player.getUuid());
         LocalTime now = LocalTime.now();
-        String info = client.getCurrentFps() + " FPS  ·  " + (entry == null ? 0 : entry.getLatency()) + " мс  ·  "
-                + String.format("%02d:%02d", now.getHour(), now.getMinute());
+        List<String> parts = new ArrayList<>();
+        if (Modules.num("watermark", "fps") == 1) parts.add(client.getCurrentFps() + " FPS");
+        if (Modules.num("watermark", "ping") == 1) parts.add((entry == null ? 0 : entry.getLatency()) + " мс");
+        if (Modules.num("watermark", "clock") == 1) parts.add(String.format("%02d:%02d", now.getHour(), now.getMinute()));
+        String info = String.join("  ·  ", parts);
         String name = "Moon Visuals";
         int w = 24 + width(name) + 12 + width(info) + 9;
         element(g, "watermark", 5, 5, w, 19, Modules.on("watermark"), true, () -> {
@@ -94,7 +184,18 @@ final class Hud {
         String[] facing = {"юг", "запад", "север", "восток"};
         String s = String.format("X %.0f   Y %.0f   Z %.0f   %s", p.getX(), p.getY(), p.getZ(),
                 facing[Math.floorMod(Math.round(p.getYaw() / 90f), 4)]);
-        element(g, "coords", 5, 28, width(s) + 16, 19, Modules.on("coords"), true, () -> text(g, s, 8, 6, WHITE));
+        if (Modules.num("coords", "nether") == 1) {
+            boolean nether = client.world.getRegistryKey() == net.minecraft.world.World.NETHER;
+            double k = nether ? 8 : 0.125;
+            if (client.world.getRegistryKey() != net.minecraft.world.World.END) {
+                s += String.format("   |  %s %.0f %.0f", nether ? "Верх" : "Ад", p.getX() * k, p.getZ() * k);
+            }
+        }
+        if (Modules.num("coords", "speed") == 1) {
+            s += String.format("   |  %.1f м/с", Math.hypot(p.getX() - p.lastX, p.getZ() - p.lastZ) * 20);
+        }
+        String line = s;
+        element(g, "coords", 5, 28, width(line) + 16, 19, Modules.on("coords"), true, () -> text(g, line, 8, 6, WHITE));
     }
 
     /** Список включённых функций справа сверху. */
@@ -113,7 +214,7 @@ final class Hud {
         List<Module> shown = list;
         element(g, "modules", sw - w - 5, 5, w, h, Modules.on("modules") && !list.isEmpty(), true, () -> {
             for (int i = 0; i < shown.size(); i++) {
-                int color = 0xFF000000 | Modules.gradient(i);
+                int color = 0xFF000000 | Modules.rgb("modules", i / 20f);
                 text(g, shown.get(i).name, total - 9 - width(shown.get(i).name), 5 + i * 12, WHITE);
                 Draw.round(g, total - 5, 4 + i * 12, 2, 10, 1, color);
             }
@@ -122,16 +223,37 @@ final class Hud {
 
     private static void keys(DrawContext g, MinecraftClient client, int sw, int sh) {
         var o = client.options;
-        element(g, "keys", sw - 75, sh - 104, 70, 93, Modules.on("keys"), false, () -> {
+        boolean mouse = Modules.num("keys", "mouse") == 1, space = Modules.num("keys", "space") == 1;
+        boolean cps = Modules.num("keys", "cps") == 1;
+        clicks(0, o.attackKey.isPressed());
+        clicks(1, o.useKey.isPressed());
+        int h = 46 + (mouse ? 24 : 0) + (space ? 23 : 0);
+        element(g, "keys", sw - 75, sh - h - 11, 70, h, Modules.on("keys"), false, () -> {
             key(g, "w", "W", 24, 0, 22, 22, o.forwardKey.isPressed());
             key(g, "a", "A", 0, 24, 22, 22, o.leftKey.isPressed());
             key(g, "s", "S", 24, 24, 22, 22, o.backKey.isPressed());
             key(g, "d", "D", 48, 24, 22, 22, o.rightKey.isPressed());
-            key(g, "l", "ЛКМ", 0, 48, 34, 22, o.attackKey.isPressed());
-            key(g, "r", "ПКМ", 36, 48, 34, 22, o.useKey.isPressed());
-            key(g, "j", "", 0, 72, 70, 20, o.jumpKey.isPressed());
-            Draw.round(g, 23, 81, 24, 2, 1, WHITE);
+            if (mouse) {
+                key(g, "l", cps && !CLICKS.get(0).isEmpty() ? CLICKS.get(0).size() + " CPS" : "ЛКМ", 0, 48, 34, 22, o.attackKey.isPressed());
+                key(g, "r", cps && !CLICKS.get(1).isEmpty() ? CLICKS.get(1).size() + " CPS" : "ПКМ", 36, 48, 34, 22, o.useKey.isPressed());
+            }
+            if (space) {
+                int y = mouse ? 72 : 48;
+                key(g, "j", "", 0, y, 70, 20, o.jumpKey.isPressed());
+                Draw.round(g, 23, y + 9, 24, 2, 1, WHITE);
+            }
         });
+    }
+
+    private static final List<java.util.ArrayDeque<Long>> CLICKS = List.of(new java.util.ArrayDeque<>(), new java.util.ArrayDeque<>());
+    private static final boolean[] HELD = new boolean[2];
+
+    /** Считает нажатия кнопки мыши за последнюю секунду. */
+    private static void clicks(int button, boolean down) {
+        long now = System.currentTimeMillis();
+        if (down && !HELD[button]) CLICKS.get(button).add(now);
+        HELD[button] = down;
+        while (!CLICKS.get(button).isEmpty() && now - CLICKS.get(button).peek() > 1000) CLICKS.get(button).poll();
     }
 
     private static void key(DrawContext g, String id, String label, int x, int y, int w, int h, boolean down) {
@@ -142,8 +264,8 @@ final class Hud {
         float scale = m.m00(), sx = m.m20() + (x + in) * scale, sy = m.m21() + (y + in) * scale;
         m.pushMatrix();
         m.identity();
-        Glass.panel(g, sx, sy, (w - in * 2) * scale, (h - in * 2) * scale, 3 * scale, 1f);
-        if (press > 0.02f) Glass.panel(g, sx, sy, (w - in * 2) * scale, (h - in * 2) * scale, 3 * scale, press, true);
+        Glass.panel(g, sx, sy, (w - in * 2) * scale, (h - in * 2) * scale, 6 * scale, opacity());
+        if (press > 0.02f) Glass.panel(g, sx, sy, (w - in * 2) * scale, (h - in * 2) * scale, 6 * scale, press, true);
         m.popMatrix();
         text(g, label, x + (w - width(label)) / 2, y + (h - 8) / 2, WHITE);
     }
@@ -154,20 +276,31 @@ final class Hud {
             ItemStack stack = client.player.getEquippedStack(slot);
             if (!stack.isEmpty()) worn.add(stack);
         }
-        int w = Math.max(1, worn.size()) * 24 + 8;
+        boolean column = Modules.num("armor", "layout") == 1;
+        boolean percent = Modules.num("armor", "percent") == 1;
+        int step = percent ? 28 : 24;
+        int count = Math.max(1, worn.size());
+        int w = column ? (percent ? 52 : 30) : count * step + 8;
+        int h = column ? count * 22 + 8 : 34;
         boolean visible = Modules.on("armor") && (!worn.isEmpty() || editing);
-        element(g, "armor", sw / 2 - 96 - w, sh - 40, worn.isEmpty() ? width("Броня") + 16 : w, 34, visible, true, () -> {
+        element(g, "armor", sw / 2 - 96 - w, sh - h - 6, worn.isEmpty() ? width("Броня") + 16 : w, h, visible, true, () -> {
             if (worn.isEmpty()) text(g, "Броня", 8, 13, WHITE);
-            int x = 4;
-            for (ItemStack stack : worn) {
-                g.drawItem(stack, x + 4, 5);
-                if (stack.getMaxDamage() > 0) {
-                    float share = 1f - (float) stack.getDamage() / stack.getMaxDamage();
-                    int color = share > 0.5f ? 0xFF4ADE9A : share > 0.2f ? 0xFFFFD84F : 0xFFFF5C6C;
-                    Draw.round(g, x + 3, 25, 18, 3, 1, 0x50FFFFFF);
+            for (int i = 0; i < worn.size(); i++) {
+                ItemStack stack = worn.get(i);
+                int x = column ? 4 : 4 + i * step, y = column ? 4 + i * 22 : 0;
+                g.drawItem(stack, x + (column ? 2 : (step - 16) / 2), y + (column ? 1 : 5));
+                if (stack.getMaxDamage() <= 0) continue;
+                float share = 1f - (float) stack.getDamage() / stack.getMaxDamage();
+                int color = share > 0.5f ? 0xFF4ADE9A : share > 0.2f ? 0xFFFFD84F : 0xFFFF5C6C;
+                String text = Math.round(share * 100) + "%";
+                if (column) {
+                    if (percent) text(g, text, x + 22, y + 5, color);
+                    Draw.round(g, x + 1, y + 18, 18, 2, 1, color);
+                } else if (percent) {
+                    text(g, text, x + (step - width(text)) / 2, 23, color);
+                } else {
                     Draw.round(g, x + 3, 25, Math.max(2, Math.round(18 * share)), 3, 1, color);
                 }
-                x += 24;
             }
         });
     }
@@ -227,7 +360,7 @@ final class Hud {
         int color = ((int) (left * 255) << 24) | Modules.rgb("marker");
         int cx = g.getScaledWindowWidth() / 2, cy = g.getScaledWindowHeight() / 2;
         int from = 3 + Math.round((1 - left) * 4);
-        for (int i = from; i < from + 4; i++) {
+        for (int i = from; i < from + (int) Modules.num("marker", "size"); i++) {
             g.fill(cx - i, cy - i, cx - i + 1, cy - i + 1, color);
             g.fill(cx + i, cy - i, cx + i + 1, cy - i + 1, color);
             g.fill(cx - i, cy + i, cx - i + 1, cy + i + 1, color);
@@ -253,8 +386,9 @@ final class Hud {
         for (int i = 0; i < 4; i++) {
             g.getMatrices().pushMatrix();
             g.getMatrices().rotate((float) (Math.PI / 2 * i));
-            g.getMatrices().translate(gap, -0.5f);
-            g.fill(0, 0, size, 1, c);
+            int thick = (int) Modules.num("crosshair", "thick");
+            g.getMatrices().translate(gap, -thick / 2f);
+            g.fill(0, 0, size, thick, c);
             g.getMatrices().popMatrix();
         }
         g.getMatrices().popMatrix();

@@ -51,6 +51,17 @@ final class Shaders {
         }
     }
 
+    /** Рисуется ли мир сейчас шейдерами. */
+    static boolean inUse() {
+        if (!FabricLoader.getInstance().isModLoaded("iris")) return false;
+        try {
+            Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+            return (boolean) api.getMethod("isShaderPackInUse").invoke(api.getMethod("getInstance").invoke(null));
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
+    }
+
     private static void apply(MinecraftClient client, int pack) throws ReflectiveOperationException {
         if (!FabricLoader.getInstance().isModLoaded("iris")) {
             if (pack >= 0) say(client, "Шейдеры не установлены: нажмите в лаунчере «Проверить файлы».");
