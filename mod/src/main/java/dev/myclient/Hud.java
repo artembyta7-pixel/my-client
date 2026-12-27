@@ -125,7 +125,7 @@ final class Hud {
         boolean visible = Modules.on("death") && (last != null || editing);
         String s = "Метка смерти";
         if (last != null) {
-            BlockPos at = last.pos();
+            net.minecraft.util.math.BlockPos at = last.pos();
             double dx = at.getX() + 0.5 - client.player.getX(), dz = at.getZ() + 0.5 - client.player.getZ();
             float turn = net.minecraft.util.math.MathHelper.wrapDegrees(
                     (float) Math.toDegrees(Math.atan2(-dx, dz)) - client.player.getYaw());
