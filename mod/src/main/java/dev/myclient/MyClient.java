@@ -13,6 +13,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,6 +26,7 @@ public final class MyClient implements ClientModInitializer {
     public static final Logger LOG = LoggerFactory.getLogger("myclient");
 
     private boolean menuKeyWasDown;
+    private boolean nightVisionAdded;
 
     @Override
     public void onInitializeClient() {
@@ -57,11 +60,13 @@ public final class MyClient implements ClientModInitializer {
         menuKeyWasDown = down;
 
         if (client.world == null || client.player == null) {
+            nightVisionAdded = false;
             return;
         }
         Effects.tick(client);
         optimize(client);
         Shaders.tick(client);
+        nightVision(client);
         if (Modules.on("time")) client.world.setTime(client.world.getTime(), Modules.dayTime(), false);
     }
 
@@ -86,5 +91,24 @@ public final class MyClient implements ClientModInitializer {
             client.world.setRainGradient(0f);
             client.world.setThunderGradient(0f);
         }
+    }
+
+    /** «Яркость»: ночное зрение только на вашем экране, без значка и без строки в списках. */
+    private void nightVision(MinecraftClient client) {
+        if (Modules.on("light")) {
+            if (!client.player.hasStatusEffect(StatusEffects.NIGHT_VISION)) {
+                client.player.addStatusEffect(new StatusEffectInstance(
+                        StatusEffects.NIGHT_VISION, StatusEffectInstance.INFINITE, 0, false, false, false));
+                nightVisionAdded = true;
+            }
+        } else if (nightVisionAdded) {
+            client.player.removeStatusEffect(StatusEffects.NIGHT_VISION);
+            nightVisionAdded = false;
+        }
+    }
+
+    /** Это наш эффект яркости, а не настоящее зелье. */
+    public static boolean hidden(StatusEffectInstance effect) {
+        return Modules.on("light") && effect.getEffectType() == StatusEffects.NIGHT_VISION && !effect.shouldShowIcon();
     }
 }

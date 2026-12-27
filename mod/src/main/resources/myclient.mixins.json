@@ -6,7 +6,7 @@
     "CameraMixin",
     "DrawContextInvoker",
     "ClientWorldMixin",
-    "LightmapMixin",
+    "StatusEffectsMixin",
     "FogRendererMixin",
     "GameRendererMixin",
     "HeldItemRendererMixin",

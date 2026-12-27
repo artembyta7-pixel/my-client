@@ -8,7 +8,6 @@ import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.LivingEntity;
 import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
@@ -48,11 +47,6 @@ public class GameRendererMixin {
         fov /= myclient$zoom;
         fov = Math.min(170f, fov);
         cir.setReturnValue(fov);
-    }
-
-    @Inject(method = "getNightVisionStrength", at = @At("HEAD"), cancellable = true)
-    private static void myclient$bright(LivingEntity entity, float tickProgress, CallbackInfoReturnable<Float> cir) {
-        if (Modules.on("light")) cir.setReturnValue(1f);
     }
 
     @Inject(method = "getBasicProjectionMatrix", at = @At("RETURN"))

@@ -175,6 +175,7 @@ final class Hud {
     private static void potions(DrawContext g, MinecraftClient client, boolean editing) {
         List<String[]> lines = new ArrayList<>();
         for (var effect : client.player.getStatusEffects()) {
+            if (MyClient.hidden(effect)) continue;
             String time = effect.isInfinite() ? "∞"
                     : String.format("%d:%02d", effect.getDuration() / 1200, effect.getDuration() / 20 % 60);
             String name = Text.translatable(effect.getTranslationKey()).getString()

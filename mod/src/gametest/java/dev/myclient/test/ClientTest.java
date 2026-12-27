@@ -195,8 +195,16 @@ public class ClientTest implements FabricClientGameTest {
             context.takeScreenshot("7f-dark");
             context.runOnClient(client -> Modules.get("light").enabled = true);
             context.waitTicks(40);
-            check(context, "яркость без эффекта", () -> !net.minecraft.client.MinecraftClient.getInstance().player
-                    .hasStatusEffect(net.minecraft.entity.effect.StatusEffects.NIGHT_VISION));
+            check(context, "яркость не видна в списке эффектов", () -> dev.myclient.MyClient.hidden(
+                    net.minecraft.client.MinecraftClient.getInstance().player
+                            .getStatusEffect(net.minecraft.entity.effect.StatusEffects.NIGHT_VISION)));
+            context.runOnClient(client -> Modules.get("potions").enabled = true);
+            context.getInput().pressKey(options -> options.inventoryKey);
+            context.waitTicks(10);
+            context.takeScreenshot("7g-inventory");
+            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            context.waitForScreen(null);
+            context.waitTicks(10);
             context.takeScreenshot("7f-bright");
             context.runOnClient(client -> Modules.get("light").enabled = false);
             world.getServer().runCommand("time set 1000");
