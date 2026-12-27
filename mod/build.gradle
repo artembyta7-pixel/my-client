@@ -16,6 +16,14 @@ dependencies {
         if (project.hasProperty(key)) modRuntimeOnly "maven.modrinth:${name}:${project.property(key)}"
     }
     runtimeOnly fileTree(dir: '../irisdeps', include: '*.jar', exclude: 'fabric-*.jar')
+
+    // То, что лежит в папке mods у игрока (вложенные библиотеки игра достаёт сама).
+    productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    productionRuntimeMods fabricApi.module('fabric-client-gametest-api-v1', project.fabric_api_version)
+    for (name in ['sodium', 'lithium', 'immediatelyfast', 'ferrite-core', 'iris']) {
+        def key = name.replace('-', '_')
+        if (project.hasProperty(key)) productionRuntimeMods "maven.modrinth:${name}:${project.property(key)}"
+    }
 }
 
 repositories {
@@ -43,4 +51,26 @@ tasks.withType(JavaCompile).configureEach {
 // Без этой настройки проверка на сервере сборки зависает на загрузке мира.
 loom.runs.configureEach {
     vmArg '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
+}
+
+// Проверка в таком же виде, как у игрока: готовый jar в обычной игре, а не в режиме разработки.
+// Режим разработки не замечает имена игры, которые не перевелись при сборке (из-за этого игра вылетала).
+def gametestDevJar = tasks.register('gametestDevJar', Jar) {
+    from sourceSets.gametest.output
+    archiveClassifier = 'gametest-dev'
+    destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+def remapGametestJar = tasks.register('remapGametestJar', net.fabricmc.loom.task.RemapJarTask) {
+    inputFile = gametestDevJar.flatMap { it.archiveFile }
+    classpath.from(sourceSets.gametest.runtimeClasspath)
+    archiveClassifier = 'gametest'
+    destinationDirectory = layout.buildDirectory.dir('devlibs')
+    addNestedDependencies = false
+}
+tasks.register('runProductionClientGameTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    mods.from(remapGametestJar)
+    runDir = layout.buildDirectory.dir('prodrun')
+    useXVFB = false
+    jvmArgs.add('-Dfabric.client.gametest')
+    jvmArgs.add('-Dfabric.client.gametest.disableNetworkSynchronizer=true')
 }

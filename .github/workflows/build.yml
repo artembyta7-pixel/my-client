@@ -64,7 +64,7 @@ jobs:
         working-directory: mod
         run: |
           set -o pipefail
-          xvfb-run -a -s "-screen 0 1280x720x24" gradle runClientGameTest --stacktrace 2>&1 | tee ../test.log
+          xvfb-run -a -s "-screen 0 1280x720x24" gradle runProductionClientGameTest --stacktrace 2>&1 | tee ../test.log
       - name: Сохранить результат в ветку build
         if: always()
         run: |
