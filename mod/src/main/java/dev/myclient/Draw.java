@@ -2,6 +2,8 @@ package dev.myclient;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gl.RenderPipelines;
+import net.minecraft.util.Identifier;
 
 /** Скруглённые прямоугольники. Рисуются в настоящих пикселях экрана, поэтому края гладкие. */
 final class Draw {
@@ -44,20 +46,14 @@ final class Draw {
         g.getMatrices().popMatrix();
     }
 
-    /** Полумесяц: круг, из которого вырезан такой же круг со сдвигом. */
+    private static final Identifier MOON = Identifier.of("myclient", "textures/gui/moon.png");
+
+    /** Луна радиуса r с центром в (cx, cy). Из color берётся только прозрачность. */
     static void moon(DrawContext g, float cx, float cy, float r, int color) {
-        int s = Math.max(1, (int) MinecraftClient.getInstance().getWindow().getScaleFactor()) * 2;
         g.getMatrices().pushMatrix();
-        g.getMatrices().translate(cx, cy);
-        g.getMatrices().scale(1f / s, 1f / s);
-        int radius = Math.round(r * s);
-        double ox = radius * 0.55, oy = -radius * 0.35;
-        for (int row = -radius; row < radius; row++) {
-            double y = row + 0.5, half = Math.sqrt(radius * (double) radius - y * y);
-            double cut = radius * (double) radius - (y - oy) * (y - oy);
-            double end = cut > 0 ? Math.min(half, ox - Math.sqrt(cut)) : half;
-            if (end > -half) g.fill((int) Math.round(-half), row, (int) Math.round(end), row + 1, color);
-        }
+        g.getMatrices().translate(cx - r, cy - r);
+        g.getMatrices().scale(r / 32f, r / 32f);
+        g.drawTexture(RenderPipelines.GUI_TEXTURED, MOON, 0, 0, 0f, 0f, 64, 64, 64, 64, color | 0xFFFFFF);
         g.getMatrices().popMatrix();
     }
 

@@ -68,7 +68,7 @@ public final class Glass {
 
     /** Вызывается после того, как мир нарисован, но до интерфейса. */
     public static void capture() {
-        if (wanted <= 0) return;
+        if (wanted <= 0 || Modules.boost("opt_blur")) return;
         wanted--;
         Framebuffer main = MinecraftClient.getInstance().getFramebuffer();
         int w = main.textureWidth, h = main.textureHeight;
@@ -92,7 +92,7 @@ public final class Glass {
         int alpha = Math.round(Math.max(0, Math.min(1, opacity)) * 255);
         if (alpha <= 0 || w <= 0 || h <= 0) return;
         wanted = 3;
-        if (client.world == null || result == null) {
+        if (client.world == null || result == null || Modules.boost("opt_blur")) {
             Draw.round(g, Math.round(x), Math.round(y), Math.round(w), Math.round(h), Math.round(radius),
                     (alpha * 0xD0 / 255 << 24) | (bright ? 0x2456E6 : 0x0B1124));
             return;

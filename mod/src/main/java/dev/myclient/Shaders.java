@@ -22,7 +22,8 @@ final class Shaders {
     }
 
     private static void sync(MinecraftClient client) {
-        int wanted = Modules.on("shaders") ? (int) Modules.num("shaders", "pack") : -1;
+        // «Максимум FPS» временно выключает шейдеры: они самые тяжёлые.
+        int wanted = Modules.on("shaders") && !Modules.on("opt_all") ? (int) Modules.num("shaders", "pack") : -1;
         if (applied == null && wanted < 0) applied = -1;
         if (applied != null && applied == wanted) return;
         applied = wanted;

@@ -19,8 +19,6 @@ import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.HashMap;
-import java.util.Map;
 
 public final class MyClient implements ClientModInitializer {
     public static final Logger LOG = LoggerFactory.getLogger("myclient");
@@ -70,27 +68,43 @@ public final class MyClient implements ClientModInitializer {
         if (Modules.on("time")) client.world.setTime(client.world.getTime(), Modules.dayTime(), false);
     }
 
-    private final Map<String, Object> saved = new HashMap<>();
-
     /** Меняет настройку игры, пока функция включена, и возвращает прежнюю после выключения. */
-    @SuppressWarnings("unchecked")
-    private <T> void override(String id, SimpleOption<T> option, T value) {
-        if (Modules.on(id)) {
-            saved.putIfAbsent(id, option.getValue());
-            if (!option.getValue().equals(value)) option.setValue(value);
-        } else if (saved.containsKey(id)) {
-            option.setValue((T) saved.remove(id));
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static <T> void override(String key, boolean active, SimpleOption<T> option, T value) {
+        Object now = option.getValue();
+        String saved = Modules.ORIGINALS.get(key);
+        if (active) {
+            if (saved == null) {
+                Modules.ORIGINALS.put(key, now instanceof Enum e ? e.name() : String.valueOf(now));
+                Modules.save();
+            }
+            if (!now.equals(value)) option.setValue(value);
+        } else if (saved != null) {
+            Object old = now instanceof Enum e ? Enum.valueOf(e.getDeclaringClass(), saved)
+                    : now instanceof Integer ? (Object) Integer.parseInt(saved)
+                    : now instanceof Double ? (Object) Double.parseDouble(saved)
+                    : (Object) Boolean.parseBoolean(saved);
+            option.setValue((T) old);
+            Modules.ORIGINALS.remove(key);
+            Modules.save();
         }
     }
 
     private void optimize(MinecraftClient client) {
-        override("opt_shadows", client.options.getEntityShadows(), false);
-        override("opt_entities", client.options.getEntityDistanceScaling(), Modules.num("opt_entities", "percent") / 100.0);
-        override("opt_clouds", client.options.getCloudRenderMode(), CloudRenderMode.OFF);
-        if (Modules.on("opt_rain")) {
-            client.world.setRainGradient(0f);
-            client.world.setThunderGradient(0f);
-        }
+        var o = client.options;
+        override("opt_distance", Modules.boost("opt_distance"), o.getViewDistance(), (int) Modules.num("opt_distance", "chunks"));
+        override("opt_sim", Modules.boost("opt_sim"), o.getSimulationDistance(), 5);
+        override("opt_entities", Modules.boost("opt_entities"), o.getEntityDistanceScaling(),
+                Modules.num("opt_entities", "percent") / 100.0);
+        override("opt_shadows", Modules.boost("opt_shadows"), o.getEntityShadows(), false);
+        override("opt_clouds", Modules.boost("opt_clouds"), o.getCloudRenderMode(), CloudRenderMode.OFF);
+        override("opt_light", Modules.boost("opt_light"), o.getAo(), false);
+        override("opt_biome", Modules.boost("opt_biome"), o.getBiomeBlendRadius(), 0);
+        override("opt_leaves", Modules.boost("opt_leaves"), o.getCutoutLeaves(), false);
+        override("opt_transparency", Modules.boost("opt_transparency"), o.getImprovedTransparency(), false);
+        override("opt_vsync", Modules.boost("opt_vsync"), o.getEnableVsync(), false);
+        override("opt_vsync.fps", Modules.boost("opt_vsync"), o.getMaxFps(), 260);
+        override("opt_blur", Modules.boost("opt_blur"), o.getMenuBackgroundBlurriness(), 0);
     }
 
     /** «Яркость»: ночное зрение только на вашем экране, без значка и без строки в списках. */

@@ -254,6 +254,29 @@ public class ClientTest implements FabricClientGameTest {
                 Modules.get("no_fog").enabled = false;
             });
 
+            // «Максимум FPS» меняет настройки игры и возвращает их обратно.
+            int far = context.computeOnClient(client -> client.options.getViewDistance().getValue());
+            context.runOnClient(client -> {
+                client.options.getViewDistance().setValue(10);
+                Modules.get("opt_all").enabled = true;
+            });
+            context.waitTicks(20);
+            check(context, "оптимизация включается", () -> net.minecraft.client.MinecraftClient.getInstance()
+                    .options.getViewDistance().getValue() == 6);
+            context.getInput().holdKeyFor(GLFW.GLFW_KEY_RIGHT_SHIFT, 3);
+            context.waitForScreen(MenuScreen.class);
+            click(context, context.computeOnClient(client ->
+                    ((MenuScreen) client.currentScreen).tabCenter(Module.Category.SPEED)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            context.waitTicks(20);
+            context.takeScreenshot("7h-boost");
+            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            context.waitForScreen(null);
+            context.runOnClient(client -> Modules.get("opt_all").enabled = false);
+            context.waitTicks(20);
+            check(context, "настройки возвращаются", () -> net.minecraft.client.MinecraftClient.getInstance()
+                    .options.getViewDistance().getValue() == 10);
+            context.runOnClient(client -> client.options.getViewDistance().setValue(far));
+
             // Кнопки «Выключить всё» и «Сбросить всё».
             context.runOnClient(client -> client.options.setPerspective(Perspective.FIRST_PERSON));
             context.getInput().holdKeyFor(GLFW.GLFW_KEY_RIGHT_SHIFT, 3);

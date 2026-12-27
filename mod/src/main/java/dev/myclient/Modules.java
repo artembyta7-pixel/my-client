@@ -56,10 +56,7 @@ public final class Modules {
         add(new Module("time", "Своё время суток", "Только на экране", Category.WORLD, false)
                 .slider("hour", "Час", 0, 23, 1, 18));
         add(new Module("no_fog", "Убрать туман", "Даль видно чётко", Category.WORLD, false));
-        add(new Module("opt_rain", "Убрать дождь", "Без дождя и грозы", Category.WORLD, false));
         add(new Module("light", "Яркость", "Видно в темноте", Category.WORLD, true));
-        add(new Module("particles", "Частицы игры", "Сколько показывать", Category.WORLD, false)
-                .slider("percent", "Частиц, %", 0, 100, 5, 30));
 
         add(new Module("watermark", "Водяной знак", "FPS, пинг, время", Category.HUD, false));
         add(new Module("modules", "Список функций", "Что включено", Category.HUD, false));
@@ -85,10 +82,22 @@ public final class Modules {
         add(new Module("third", "Дальность камеры", "Вид от третьего лица", Category.CAMERA, false)
                 .slider("distance", "Расстояние", 2, 16, 0.5, 6));
 
-        add(new Module("opt_shadows", "Без теней существ", "Меньше нагрузка", Category.SPEED, false));
-        add(new Module("opt_entities", "Ближняя прорисовка", "Дальних существ не видно", Category.SPEED, false)
+        add(new Module("opt_all", "Максимум FPS", "Включает всё сразу", Category.SPEED, false));
+        add(new Module("opt_distance", "Меньше чанков", "Дальность прорисовки", Category.SPEED, false)
+                .slider("chunks", "Чанков", 2, 16, 1, 6));
+        add(new Module("opt_sim", "Меньше симуляции", "Дальняя жизнь мира", Category.SPEED, false));
+        add(new Module("opt_entities", "Ближние существа", "Дальних не видно", Category.SPEED, false)
                 .slider("percent", "Дальность, %", 50, 100, 25, 50));
+        add(new Module("opt_shadows", "Без теней существ", "Меньше нагрузка", Category.SPEED, false));
         add(new Module("opt_clouds", "Без облаков", "Меньше нагрузка", Category.SPEED, false));
+        add(new Module("particles", "Мало частиц", "Сколько показывать", Category.SPEED, false)
+                .slider("percent", "Частиц, %", 0, 100, 5, 30));
+        add(new Module("opt_light", "Простой свет", "Без мягких теней", Category.SPEED, false));
+        add(new Module("opt_biome", "Резкие биомы", "Без смешивания цветов", Category.SPEED, false));
+        add(new Module("opt_leaves", "Простая листва", "Сплошные листья", Category.SPEED, false));
+        add(new Module("opt_transparency", "Простая прозрачность", "Вода и стекло проще", Category.SPEED, false));
+        add(new Module("opt_vsync", "Без лимита кадров", "Верт. синхронизация выкл.", Category.SPEED, false));
+        add(new Module("opt_blur", "Без размытия", "Панели без стекла", Category.SPEED, false));
     }
 
     private Modules() {}
@@ -126,6 +135,12 @@ public final class Modules {
         return Math.floorMod((long) num("time", "hour") - 6, 24L) * 1000;
     }
 
+    /** Функция оптимизации работает и сама по себе, и через «Максимум FPS». */
+    public static boolean boost(String id) { return on(id) || on("opt_all"); }
+
+    /** Прежние значения настроек игры, пока их меняет оптимизация. Переживают перезапуск. */
+    static final Map<String, String> ORIGINALS = new LinkedHashMap<>();
+
     public static double num(String id, String key) { return ALL.get(id).num(key); }
 
     /** Цвет из настройки функции. shift сдвигает радугу вдоль фигуры. */
@@ -158,6 +173,9 @@ public final class Modules {
                             pair.size() > 2 ? pair.get(2).getAsFloat() : 1f});
                 }
             }
+            if (root.has("originals")) {
+                for (var at : root.getAsJsonObject("originals").entrySet()) ORIGINALS.put(at.getKey(), at.getValue().getAsString());
+            }
             for (Module m : ALL.values()) {
                 JsonElement e = root.get(m.id);
                 if (e == null || !e.isJsonObject()) continue;
@@ -187,6 +205,9 @@ public final class Modules {
             layout.add(id, pair);
         });
         root.add("layout", layout);
+        JsonObject originals = new JsonObject();
+        ORIGINALS.forEach(originals::addProperty);
+        root.add("originals", originals);
         try {
             Files.createDirectories(file().getParent());
             Path tmp = file().resolveSibling("myclient.json.tmp");
