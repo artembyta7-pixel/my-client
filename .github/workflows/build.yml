@@ -45,10 +45,12 @@ jobs:
           done
           echo "MOON_SHADERS=$PWD/shaders" >> "$GITHUB_ENV"
           cat out/mods.json
-          # Библиотеки, вложенные в jar Iris: в режиме проверки игра сама их не достаёт.
+          # Библиотеки, вложенные в jar модов: в режиме проверки игра сама их не достаёт.
           mkdir -p irisdeps
-          curl -sSfL -o iris.jar "$(jq -r '.[] | select(.name=="iris").url' out/mods.json)"
-          unzip -j -o iris.jar 'META-INF/jars/*.jar' -d irisdeps
+          for mod in iris immediatelyfast; do
+            curl -sSfL -o "$mod.jar" "$(jq -r --arg n "$mod" '.[] | select(.name==$n).url' out/mods.json)"
+            unzip -j -o "$mod.jar" 'META-INF/jars/*.jar' -d irisdeps
+          done
           ls irisdeps
       - name: Сборка
         id: build
