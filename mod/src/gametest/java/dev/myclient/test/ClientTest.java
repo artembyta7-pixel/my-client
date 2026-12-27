@@ -190,9 +190,11 @@ public class ClientTest implements FabricClientGameTest {
             context.takeScreenshot("7e-block");
 
             // Яркость не выдаёт эффект ночного зрения.
-            context.runOnClient(client -> Modules.get("light").enabled = true);
             world.getServer().runCommand("time set midnight");
-            context.waitTicks(20);
+            context.waitTicks(60);
+            context.takeScreenshot("7f-dark");
+            context.runOnClient(client -> Modules.get("light").enabled = true);
+            context.waitTicks(40);
             check(context, "яркость без эффекта", () -> !net.minecraft.client.MinecraftClient.getInstance().player
                     .hasStatusEffect(net.minecraft.entity.effect.StatusEffects.NIGHT_VISION));
             context.takeScreenshot("7f-bright");
@@ -209,6 +211,12 @@ public class ClientTest implements FabricClientGameTest {
                 });
                 context.waitTicks(100);
                 context.takeScreenshot("9-shaders-" + pack);
+                context.getInput().holdKeyFor(GLFW.GLFW_KEY_RIGHT_SHIFT, 3);
+                context.waitForScreen(MenuScreen.class);
+                context.waitTicks(20);
+                context.takeScreenshot("9-shaders-menu-" + pack);
+                context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+                context.waitForScreen(null);
             }
             context.runOnClient(client -> Modules.get("shaders").enabled = false);
             context.waitTicks(40);
