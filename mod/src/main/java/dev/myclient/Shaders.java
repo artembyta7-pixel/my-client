@@ -2,6 +2,7 @@ package dev.myclient;
 
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
 import java.nio.file.Files;
@@ -17,6 +18,10 @@ final class Shaders {
     static void tick(MinecraftClient client) {
         // Перезагрузка шейдеров подвешивает кадр, поэтому ждём, пока меню закроют.
         if (client.currentScreen != null) return;
+        sync(client);
+    }
+
+    private static void sync(MinecraftClient client) {
         int wanted = Modules.on("shaders") ? (int) Modules.num("shaders", "pack") : -1;
         if (applied == null && wanted < 0) applied = -1;
         if (applied != null && applied == wanted) return;
@@ -26,6 +31,22 @@ final class Shaders {
         } catch (ReflectiveOperationException | RuntimeException e) {
             MyClient.LOG.warn("Шейдеры не переключились", e);
             say(client, "Шейдеры не переключились. Подробности в логе игры.");
+        }
+    }
+
+    /** Открывает настройки графики самого Iris: тени, свет, вода и всё остальное. */
+    static void openSettings(MinecraftClient client, Screen parent) {
+        if (!FabricLoader.getInstance().isModLoaded("iris")) {
+            say(client, "Шейдеры не установлены: нажмите в лаунчере «Проверить файлы».");
+            return;
+        }
+        sync(client);
+        try {
+            Object screen = Class.forName("net.irisshaders.iris.gui.screen.ShaderPackScreen")
+                    .getConstructor(Screen.class).newInstance(parent);
+            client.setScreen((Screen) screen);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            MyClient.LOG.warn("Настройки шейдеров не открылись", e);
         }
     }
 

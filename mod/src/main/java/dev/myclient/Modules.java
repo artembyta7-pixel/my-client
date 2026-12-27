@@ -38,7 +38,7 @@ public final class Modules {
                 .choice("color", "Цвет", 7, COLOR_NAMES)
                 .slider("fill", "Заливка, %", 0, 80, 5, 25));
         add(new Module("shaders", "Шейдеры", "Тени, вода, свет", Category.EFFECTS, false)
-                .choice("pack", "Набор", 0, "Быстрые", "Красивые"));
+                .choice("pack", "Набор", 1, "Быстрые", "Красивые"));
 
         add(new Module("swing", "Анимация удара", "Стиль и скорость", Category.PLAYER, false)
                 .choice("style", "Стиль", 1, "Обычный", "Рубящий", "Тычок", "Вращение")
@@ -53,6 +53,10 @@ public final class Modules {
                 .slider("g", "Зелёный", 0, 255, 5, 0)
                 .slider("b", "Синий", 0, 255, 5, 0)
                 .choice("stars", "Звёзды на небе", 1, "Нет", "Да"));
+        add(new Module("time", "Своё время суток", "Только на экране", Category.WORLD, false)
+                .slider("hour", "Час", 0, 23, 1, 18));
+        add(new Module("no_fog", "Убрать туман", "Даль видно чётко", Category.WORLD, false));
+        add(new Module("opt_rain", "Убрать дождь", "Без дождя и грозы", Category.WORLD, false));
         add(new Module("light", "Яркость", "Видно в темноте", Category.WORLD, true));
         add(new Module("particles", "Частицы игры", "Сколько показывать", Category.WORLD, false)
                 .slider("percent", "Частиц, %", 0, 100, 5, 30));
@@ -85,7 +89,6 @@ public final class Modules {
         add(new Module("opt_entities", "Ближняя прорисовка", "Дальних существ не видно", Category.SPEED, false)
                 .slider("percent", "Дальность, %", 50, 100, 25, 50));
         add(new Module("opt_clouds", "Без облаков", "Меньше нагрузка", Category.SPEED, false));
-        add(new Module("opt_rain", "Без дождя", "Не рисовать осадки", Category.SPEED, false));
     }
 
     private Modules() {}
@@ -116,6 +119,11 @@ public final class Modules {
     public static boolean on(String id) {
         Module m = ALL.get(id);
         return m.enabled && (!m.singleOnly || MinecraftClient.getInstance().isInSingleplayer());
+    }
+
+    /** Выбранный час в тиках игры: тик 0 — это шесть утра. */
+    public static long dayTime() {
+        return Math.floorMod((long) num("time", "hour") - 6, 24L) * 1000;
     }
 
     public static double num(String id, String key) { return ALL.get(id).num(key); }

@@ -218,8 +218,33 @@ public class ClientTest implements FabricClientGameTest {
                 context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
                 context.waitForScreen(null);
             }
-            context.runOnClient(client -> Modules.get("shaders").enabled = false);
+            context.getInput().holdKeyFor(GLFW.GLFW_KEY_RIGHT_SHIFT, 3);
+            context.waitForScreen(MenuScreen.class);
+            context.runOnClient(client -> ((MenuScreen) client.currentScreen).open(Modules.get("shaders")));
+            context.waitTicks(20);
+            click(context, context.computeOnClient(client -> ((MenuScreen) client.currentScreen).graphicsCenter()),
+                    GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            context.waitTicks(20);
+            context.takeScreenshot("9-shader-settings");
+            check(context, "открываются настройки графики", () -> net.minecraft.client.MinecraftClient.getInstance()
+                    .currentScreen.getClass().getName().contains("ShaderPackScreen"));
+            context.runOnClient(client -> {
+                client.setScreen(null);
+                Modules.get("shaders").enabled = false;
+            });
             context.waitTicks(40);
+            context.runOnClient(client -> {
+                Modules.get("time").enabled = true;
+                Modules.get("no_fog").enabled = true;
+            });
+            context.waitTicks(40);
+            check(context, "своё время суток", () -> net.minecraft.client.MinecraftClient.getInstance()
+                    .world.getTimeOfDay() == 12000);
+            context.takeScreenshot("9b-evening");
+            context.runOnClient(client -> {
+                Modules.get("time").enabled = false;
+                Modules.get("no_fog").enabled = false;
+            });
 
             // Кнопки «Выключить всё» и «Сбросить всё».
             context.runOnClient(client -> client.options.setPerspective(Perspective.FIRST_PERSON));

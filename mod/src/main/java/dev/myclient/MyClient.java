@@ -62,6 +62,7 @@ public final class MyClient implements ClientModInitializer {
         Effects.tick(client);
         optimize(client);
         Shaders.tick(client);
+        if (Modules.on("time")) client.world.setTime(client.world.getTime(), Modules.dayTime(), false);
     }
 
     private final Map<String, Object> saved = new HashMap<>();
