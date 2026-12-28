@@ -19,6 +19,5 @@ public class SkyRenderingMixin {
                 | ((int) Modules.num("sky", "g") << 8) | (int) Modules.num("sky", "b");
         // Рассветная полоса перекрашивала бы выбранный цвет.
         state.sunriseAndSunsetColor = 0;
-        if (Modules.num("sky", "stars") == 1) state.starBrightness = 1f;
     }
 }
