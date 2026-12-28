@@ -66,6 +66,7 @@ public class ClientTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        context.getInput().resizeWindow(1600, 900);
         context.waitTicks(40);
         context.takeScreenshot("0-title");
         // Настоящий клик по новой кнопке «Настройки» в главном меню.
@@ -188,6 +189,36 @@ public class ClientTest implements FabricClientGameTest {
             context.takeScreenshot("7c-mobs");
             world.getServer().runCommand("kill @e[type=!player]");
             world.getServer().runCommand("item replace entity @p weapon.mainhand with diamond_sword");
+
+            // PvP и визуалы.
+            context.runOnClient(client -> {
+                for (Module m : Modules.all()) m.enabled = false;
+                for (String id : new String[]{"crosshair", "target", "combo", "reach", "cps", "marker", "ring", "hit", "jump", "air"}) {
+                    Modules.get(id).enabled = true;
+                }
+            });
+            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 25");
+            world.getServer().runCommand("execute at @p run summon pig ~ ~ ~2.2 {NoAI:1b}");
+            context.waitTicks(30);
+            context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            context.waitTicks(4);
+            context.takeScreenshot("7d-pvp");
+            context.runOnClient(client -> {
+                Modules.get("trail").enabled = true;
+                Modules.get("hat").enabled = true;
+                client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+            });
+            context.getInput().holdKey(GLFW.GLFW_KEY_A);
+            context.getInput().holdKeyFor(GLFW.GLFW_KEY_SPACE, 2);
+            context.waitTicks(6);
+            context.takeScreenshot("7e-visuals");
+            context.getInput().releaseKey(GLFW.GLFW_KEY_A);
+            context.runOnClient(client -> {
+                for (Module m : Modules.all()) m.enabled = false;
+                client.options.setPerspective(Perspective.FIRST_PERSON);
+            });
+            world.getServer().runCommand("kill @e[type=!player]");
+            context.waitTicks(10);
 
             // Яркость не выдаёт эффект ночного зрения.
             world.getServer().runCommand("time set midnight");

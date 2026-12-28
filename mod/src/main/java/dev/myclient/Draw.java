@@ -9,36 +9,38 @@ import net.minecraft.util.Identifier;
 final class Draw {
     private Draw() {}
 
-    /** Прямоугольник с рамкой в один пиксель экрана. */
-    static void boxed(DrawContext g, float x, float y, float w, float h, float r, int fill, int edge) {
+    /** Переход цвета слева направо. Скругляются только те углы, что отмечены. */
+    static void shade(DrawContext g, float x, float y, float w, float h, float r, int left, int right,
+                      boolean top, boolean bottom) {
         int s = Math.max(1, (int) MinecraftClient.getInstance().getWindow().getScaleFactor());
         int px = Math.round(x * s), py = Math.round(y * s), pw = Math.round(w * s), ph = Math.round(h * s);
-        if (pw <= 2 || ph <= 2) return;
+        if (pw <= 0 || ph <= 0 || ((left | right) >>> 24) == 0) return;
         int radius = Math.max(0, Math.min(Math.round(r * s), Math.min(pw, ph) / 2));
         g.getMatrices().pushMatrix();
         g.getMatrices().scale(1f / s, 1f / s);
-        for (int row = 0; row < ph; row++) {
-            int inset = inset(row, ph, radius);
-            boolean outer = row == 0 || row == ph - 1;
-            if (outer) {
-                g.fill(px + inset, py + row, px + pw - inset, py + row + 1, edge);
-                continue;
+        if (left == right) {
+            for (int i = 0; i < radius; i++) {
+                int up = top ? inset(i, radius) : 0, down = bottom ? inset(i, radius) : 0;
+                g.fill(px + up, py + i, px + pw - up, py + i + 1, left);
+                g.fill(px + down, py + ph - 1 - i, px + pw - down, py + ph - i, left);
             }
-            // Рамка повторяет скругление: доходит до отступа соседней строки.
-            int next = inset(row < ph / 2 ? row - 1 : row + 1, ph, radius);
-            int side = Math.max(1, next - inset);
-            g.fill(px + inset, py + row, px + inset + side, py + row + 1, edge);
-            g.fill(px + inset + side, py + row, px + pw - inset - side, py + row + 1, fill);
-            g.fill(px + pw - inset - side, py + row, px + pw - inset, py + row + 1, edge);
+            g.fill(px, py + radius, px + pw, py + ph - radius, left);
+        } else {
+            // Полоски по два пикселя: переход гладкий, а рисовать вдвое меньше.
+            for (int col = 0; col < pw; col += 2) {
+                int end = Math.min(pw, col + 2);
+                int edge = Math.min(col, pw - end);
+                int cut = edge < radius ? inset(edge, radius) : 0;
+                g.fill(px + col, py + (top ? cut : 0), px + end, py + ph - (bottom ? cut : 0),
+                        mix(left, right, col / (float) pw));
+            }
         }
         g.getMatrices().popMatrix();
     }
 
-    private static int inset(int row, int height, int radius) {
-        int i = Math.min(row, height - 1 - row);
-        if (i >= radius) return 0;
-        double dy = radius - i - 0.5;
-        return (int) Math.ceil(radius - Math.sqrt(radius * (double) radius - dy * dy));
+    private static int inset(int i, int radius) {
+        double d = radius - i - 0.5;
+        return (int) Math.ceil(radius - Math.sqrt(radius * (double) radius - d * d));
     }
 
     static void round(DrawContext g, int x, int y, int w, int h, int r, int color) {
@@ -89,7 +91,7 @@ final class Draw {
         g.getMatrices().popMatrix();
     }
 
-    private static int mix(int a, int b, float t) {
+    static int mix(int a, int b, float t) {
         int result = 0;
         for (int shift = 0; shift <= 24; shift += 8) {
             int ca = (a >>> shift) & 255, cb = (b >>> shift) & 255;

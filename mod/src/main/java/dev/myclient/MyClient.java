@@ -3,6 +3,7 @@ package dev.myclient;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.util.InputUtil;
@@ -28,10 +29,15 @@ public final class MyClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Modules.load();
+        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (context, counter) -> {
+            if (!Hud.crosshair(context)) vanilla.render(context, counter);
+        });
         HudElementRegistry.addLast(Identifier.of("myclient", "hud"), (context, counter) -> Hud.render(context));
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (world.isClient()) {
                 World3D.hit(entity);
+                Effects.hit(entity);
+                Combat.attack(MinecraftClient.getInstance(), entity);
             }
             return ActionResult.PASS;
         });
@@ -58,6 +64,8 @@ public final class MyClient implements ClientModInitializer {
             return;
         }
         Tools.tick(client);
+        Effects.tick(client);
+        Combat.tick(client);
         optimize(client);
         Shaders.tick(client);
         Alerts.tick(client);

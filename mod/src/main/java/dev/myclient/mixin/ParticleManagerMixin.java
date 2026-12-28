@@ -17,7 +17,7 @@ public class ParticleManagerMixin {
             at = @At("HEAD"), cancellable = true)
     private void myclient$density(ParticleEffect effect, double x, double y, double z,
                                   double vx, double vy, double vz, CallbackInfoReturnable<Particle> cir) {
-        if (Modules.on("particles")
+        if (!dev.myclient.Effects.own && Modules.on("particles")
                 && ThreadLocalRandom.current().nextInt(100) >= (int) Modules.num("particles", "percent")) {
             cir.setReturnValue(null);
         }

@@ -2,7 +2,7 @@ package dev.myclient;
 
 import net.minecraft.client.gui.DrawContext;
 
-/** Плоская тёмная панель с тонкой рамкой. Все панели, кнопки и ползунки клиента рисуются здесь. */
+/** Скруглённая тёмная панель; выделенная заливается переходом цвета клиента. */
 public final class Panel {
     private Panel() {}
 
@@ -10,15 +10,16 @@ public final class Panel {
         panel(g, x, y, w, h, radius, opacity, false);
     }
 
-    /** bright — выделенное: включено, нажато или под курсором. Координаты дробные, чтобы движение было плавным. */
+    /** bright — выделенное: нажато или под курсором. Координаты дробные, чтобы движение было плавным. */
     static void panel(DrawContext g, float x, float y, float w, float h, float radius, float opacity, boolean bright) {
         float a = Math.max(0, Math.min(1, opacity));
         if (a <= 0.01f || w <= 0 || h <= 0) return;
-        float solid = a * (float) Modules.num("style", "opacity") / 100f;
-        int fill = bright ? 0x262A33 : 0x0E1014;
-        int edge = bright ? Modules.accent() & 0xFFFFFF : 0x2C3038;
-        int body = ((int) (255 * solid) << 24) | fill;
-        int line = ((int) (255 * a) << 24) | edge;
-        Draw.boxed(g, x, y, w, h, radius, body, line);
+        if (bright) {
+            int alpha = (int) (255 * a) << 24;
+            Draw.shade(g, x, y, w, h, radius, alpha | Modules.deep(), alpha | Modules.light(), true, true);
+        } else {
+            int body = ((int) (255 * a * (float) Modules.num("theme", "opacity") / 100f) << 24) | 0x131724;
+            Draw.shade(g, x, y, w, h, radius, body, body, true, true);
+        }
     }
 }

@@ -13,7 +13,7 @@ public class ScreenMixin {
     @Inject(method = "renderPanoramaBackground", at = @At("HEAD"), cancellable = true)
     private void myclient$sky(DrawContext context, float delta, CallbackInfo ci) {
         int w = context.getScaledWindowWidth(), h = context.getScaledWindowHeight();
-        context.fillGradient(0, 0, w, h, 0xFF15171C, 0xFF08090B);
+        context.fillGradient(0, 0, w, h, 0xFF141B33, 0xFF07090F);
         ci.cancel();
     }
 }

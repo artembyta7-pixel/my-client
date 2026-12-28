@@ -59,6 +59,8 @@ final class Hud {
     static void render(DrawContext g) {
         MinecraftClient client = mc();
         Layout.RECTS.clear();
+        clicks(0, client.options.attackKey.isPressed());
+        clicks(1, client.options.useKey.isPressed());
         if (client.player == null || client.options.hudHidden || client.currentScreen instanceof MenuScreen) return;
         boolean editing = client.currentScreen instanceof ChatScreen;
         int sw = g.getScaledWindowWidth(), sh = g.getScaledWindowHeight();
@@ -69,6 +71,8 @@ final class Hud {
         potions(g, client, editing);
         target(g, client, editing, sw, sh);
         items(g, client, editing, sh);
+        hitMarker(g);
+        combat(g, client, editing, sw, sh);
         death(g, client, editing, sw);
         warn(g, editing, sw, sh);
         ruler(g, editing, sw, sh);
@@ -77,7 +81,7 @@ final class Hud {
         marks(g, client, editing, sh);
     }
 
-    private static float radius() { return (float) Modules.num("style", "radius"); }
+    private static float radius() { return (float) Modules.num("theme", "radius"); }
 
     private static void items(DrawContext g, MinecraftClient client, boolean editing, int sh) {
         var wanted = new net.minecraft.item.Item[]{net.minecraft.item.Items.TOTEM_OF_UNDYING, net.minecraft.item.Items.GOLDEN_APPLE,
@@ -217,8 +221,6 @@ final class Hud {
         var o = client.options;
         boolean mouse = Modules.num("keys", "mouse") == 1, space = Modules.num("keys", "space") == 1;
         boolean cps = Modules.num("keys", "cps") == 1;
-        clicks(0, o.attackKey.isPressed());
-        clicks(1, o.useKey.isPressed());
         int h = 46 + (mouse ? 24 : 0) + (space ? 23 : 0);
         element(g, "keys", sw - 75, sh - h - 11, 70, h, Modules.on("keys"), false, () -> {
             key(g, "w", "W", 24, 0, 22, 22, o.forwardKey.isPressed());
@@ -344,5 +346,60 @@ final class Hud {
             Draw.round(g, 10, 31, w - 20, 4, 2, 0x40FFFFFF);
             Draw.round(g, 10, 31, Math.max(2, Math.round((w - 20) * shown)), 4, 2, Modules.accent());
         });
+    }
+
+    private static void combat(DrawContext g, MinecraftClient client, boolean editing, int sw, int sh) {
+        chip(g, "combo", "Комбо " + Combat.combo, sw / 2 - 70, sh / 2 + 14, Modules.on("combo") && (Combat.combo > 0 || editing));
+        chip(g, "reach", String.format("%.2f м", Combat.reach), sw / 2 - 70, sh / 2 + 36,
+                Modules.on("reach") && (Combat.recent() || editing));
+        chip(g, "cps", CLICKS.get(0).size() + " | " + CLICKS.get(1).size() + " CPS", sw / 2 - 25, sh - 70, Modules.on("cps"));
+    }
+
+    private static void chip(DrawContext g, String id, String s, int x, int y, boolean visible) {
+        int w = width(s) + 16;
+        element(g, id, x, y, w, 18, visible, true, () -> text(g, s, 8, 5, WHITE));
+    }
+
+    private static void hitMarker(DrawContext g) {
+        float left = 1f - (System.currentTimeMillis() - World3D.hitAt) / 260f;
+        if (!Modules.on("marker") || left <= 0) return;
+        int color = ((int) (left * 255) << 24) | Modules.rgb("marker");
+        int cx = g.getScaledWindowWidth() / 2, cy = g.getScaledWindowHeight() / 2;
+        int from = 3 + Math.round((1 - left) * 4);
+        for (int i = from; i < from + (int) Modules.num("marker", "size"); i++) {
+            g.fill(cx - i, cy - i, cx - i + 1, cy - i + 1, color);
+            g.fill(cx + i, cy - i, cx + i + 1, cy - i + 1, color);
+            g.fill(cx - i, cy + i, cx - i + 1, cy + i + 1, color);
+            g.fill(cx + i, cy + i, cx + i + 1, cy + i + 1, color);
+        }
+    }
+
+    /** Рисует свой прицел. false — пусть игра рисует обычный. */
+    static boolean crosshair(DrawContext g) {
+        MinecraftClient client = mc();
+        if (!Modules.on("crosshair") || !client.options.getPerspective().isFirstPerson()) return false;
+        if (client.options.hudHidden) return true;
+        float x = g.getScaledWindowWidth() / 2f, y = g.getScaledWindowHeight() / 2f;
+        int c = 0xFF000000 | Modules.rgb("crosshair");
+        int size = (int) Modules.num("crosshair", "size");
+        // Прицел плавно расходится при ударе и в движении.
+        boolean attack = client.options.attackKey.isPressed();
+        boolean moving = client.player != null && client.player.getVelocity().horizontalLengthSquared() > 0.003;
+        float gap = Anim.to("cross", (float) Modules.num("crosshair", "gap") + (attack ? 3 : moving ? 1.5f : 0), 18f);
+        g.getMatrices().pushMatrix();
+        g.getMatrices().translate(x, y);
+        g.getMatrices().pushMatrix();
+        for (int i = 0; i < 4; i++) {
+            g.getMatrices().pushMatrix();
+            g.getMatrices().rotate((float) (Math.PI / 2 * i));
+            int thick = (int) Modules.num("crosshair", "thick");
+            g.getMatrices().translate(gap, -thick / 2f);
+            g.fill(0, 0, size, thick, c);
+            g.getMatrices().popMatrix();
+        }
+        g.getMatrices().popMatrix();
+        if (Modules.num("crosshair", "dot") == 1) Draw.round(g, -1, -1, 2, 2, 1, c);
+        g.getMatrices().popMatrix();
+        return true;
     }
 }

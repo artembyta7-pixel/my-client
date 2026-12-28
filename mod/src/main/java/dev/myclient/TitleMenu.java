@@ -72,13 +72,15 @@ public final class TitleMenu {
         g.getMatrices().scale(2f, 2f);
         g.drawText(font, name, 0, 0, 0xFFFFFFFF, false);
         g.getMatrices().popMatrix();
-        g.fill(width / 2 - 20, (int) (height * 0.36f) + 26, width / 2 + 20, (int) (height * 0.36f) + 28, Modules.accent());
+        Draw.shade(g, width / 2f - 30, height * 0.36f + 26, 60, 3, 1.5f, 0xFF000000 | Modules.deep(), 0xFF000000 | Modules.light(), true, true);
 
         for (Item item : items) {
             ClickableWidget w = item.widget;
             boolean hover = w.isHovered() || w.isSelected();
             int x = w.getX(), y = w.getY();
-            Panel.panel(g, x, y, W, H, 2, 1f, hover);
+            float on = Anim.to("title." + item.label, hover ? 1f : 0f, 12f, 0f);
+            Panel.panel(g, x, y, W, H, 8, 1f);
+            if (on > 0.02f) Panel.panel(g, x, y, W, H, 8, on, true);
             int tw = font.getWidth(Ui.text(item.label));
             g.drawText(font, Ui.text(item.label), x + (W - tw) / 2, y + 8, hover ? 0xFFFFFFFF : 0xFFB8BDC8, false);
         }

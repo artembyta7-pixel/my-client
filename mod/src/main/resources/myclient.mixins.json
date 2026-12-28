@@ -14,7 +14,9 @@
     "ScreenMixin",
     "SkyRenderingMixin",
     "TitleScreenMixin",
-    "ParticleManagerMixin"
+    "ParticleManagerMixin",
+    "HeldItemRendererMixin",
+    "LivingEntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1

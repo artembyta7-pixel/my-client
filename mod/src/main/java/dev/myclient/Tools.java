@@ -50,6 +50,7 @@ public final class Tools {
     }
 
     static void tick(MinecraftClient client) {
+        if (client.isPaused()) return;
         boolean ruler = pressed(0, GLFW.GLFW_KEY_B), circle = pressed(1, GLFW.GLFW_KEY_V), mark = pressed(2, GLFW.GLFW_KEY_N);
         BlockPos at = looked(client);
         if (ruler && Modules.on("ruler")) {

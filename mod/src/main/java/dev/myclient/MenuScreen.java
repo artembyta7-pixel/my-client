@@ -14,18 +14,22 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Меню колонками: по окну на раздел. ЛКМ включает, ПКМ раскрывает настройки прямо в колонке. */
+/** Меню колонками: по окну на раздел. ЛКМ включает, ПКМ плавно раскрывает настройки прямо в колонке. */
 public final class MenuScreen extends Screen {
-    private static final int COL = 100, GAP = 3, TOP = 36, HEAD = 18, ROW = 16, SETTING = 25;
-    private static final int TOTAL = 6 * COL + 5 * GAP;
+    private static final int COL = 96, GAP = 4, TOP = 36, HEAD = 20, ROW = 17, SETTING = 25;
+    private static final int TOTAL = 8 * COL + 7 * GAP;
     private static final int WHITE = 0xFFFFFFFF, SOFT = 0xFFC3C8D2, MUTED = 0xFF7C828E;
 
     /** Строка колонки: функция, одна её настройка (setting) или кнопка графики (graphics). */
-    private record Row(Module module, Module.Setting setting, boolean graphics, int y, int height) {}
+    private record Row(Module module, Module.Setting setting, boolean graphics, int y, int height, int clip) {}
 
     private final Screen parent;
     private final long born = System.nanoTime();
     private final float[] scroll = new float[Category.values().length];
+    private final float[] scrollTarget = new float[Category.values().length];
+    /** Насколько раскрыты настройки каждой функции: от 0 до 1. */
+    private final java.util.Map<String, Float> open = new java.util.HashMap<>();
+    private long closing, lastFrame = System.nanoTime();
     private String opened;
     private Module.Setting dragging;
     private int draggingColumn;
@@ -67,23 +71,30 @@ public final class MenuScreen extends Screen {
             if (m.category != category) continue;
             if (!q.isEmpty() && !m.name.toLowerCase(Locale.ROOT).contains(q)
                     && !m.description.toLowerCase(Locale.ROOT).contains(q)) continue;
-            list.add(new Row(m, null, false, y, ROW));
+            list.add(new Row(m, null, false, y, ROW, Integer.MAX_VALUE));
             y += ROW;
-            if (!m.id.equals(opened)) continue;
-            if (m.id.equals("shaders")) {
-                list.add(new Row(m, null, true, y, ROW));
-                y += ROW;
+            float part = open.getOrDefault(m.id, 0f);
+            if (part <= 0.001f) continue;
+            boolean graphics = m.id.equals("shaders");
+            int full = m.settings.size() * SETTING + (graphics ? ROW : 0);
+            int shown = Math.round(full * part), end = y + shown, at = y;
+            if (graphics) {
+                list.add(new Row(m, null, true, at, ROW, end));
+                at += ROW;
             }
-            for (Module.Setting s : m.settings) {
-                list.add(new Row(m, s, false, y, SETTING));
-                y += SETTING;
+            for (Module.Setting st : m.settings) {
+                list.add(new Row(m, st, false, at, SETTING, end));
+                at += SETTING;
             }
+            y = end;
         }
         return list;
     }
 
     private static int height(List<Row> rows) {
-        return rows.isEmpty() ? ROW : rows.get(rows.size() - 1).y + rows.get(rows.size() - 1).height;
+        if (rows.isEmpty()) return ROW;
+        Row last = rows.get(rows.size() - 1);
+        return Math.min(last.y + last.height, last.clip);
     }
 
     private int[] screen(int x, int y) {
@@ -95,7 +106,7 @@ public final class MenuScreen extends Screen {
         for (Category c : Category.values()) {
             for (Row r : rows(c)) {
                 if (r.module.id.equals(id) && r.setting == null && r.graphics == graphics) {
-                    return screen(columnX(c.ordinal()) + COL / 2, TOP + HEAD + r.y - Math.round(scroll[c.ordinal()]) + r.height / 2);
+                    return screen(columnX(c.ordinal()) + COL / 2, TOP + HEAD + 2 + r.y - Math.round(scroll[c.ordinal()]) + r.height / 2);
                 }
             }
         }
@@ -134,66 +145,132 @@ public final class MenuScreen extends Screen {
         return s + "…";
     }
 
+    private static float ease(float t) {
+        t = Math.max(0, Math.min(1, t));
+        return 1 - (1 - t) * (1 - t) * (1 - t);
+    }
+
+    /** 1 — меню открыто, по мере закрытия спадает до нуля. */
+    private float leaving() {
+        return closing == 0 ? 1f : Math.max(0, 1 - (System.nanoTime() - closing) / 160e6f);
+    }
+
     @Override
     public void renderBackground(DrawContext g, int mouseX, int mouseY, float delta) {
-        float in = Math.min(1f, (System.nanoTime() - born) / 200e6f);
-        if (client.world == null) g.fill(0, 0, width, height, 0xFF0B0C0F);
+        float in = ease((System.nanoTime() - born) / 300e6f) * leaving();
+        if (client.world == null) g.fill(0, 0, width, height, 0xFF0B0E18);
         else g.fill(0, 0, width, height, (int) (in * 0x80) << 24);
+    }
+
+    /** Плавное раскрытие настроек и прокрутка — не зависят от частоты кадров. */
+    private void advance() {
+        long now = System.nanoTime();
+        float dt = Math.min(0.05f, (now - lastFrame) / 1e9f);
+        lastFrame = now;
+        float k = 1 - (float) Math.exp(-13 * dt);
+        for (Module m : Modules.all()) {
+            float goal = m.id.equals(opened) ? 1f : 0f, value = open.getOrDefault(m.id, 0f);
+            if (value == goal) continue;
+            value += (goal - value) * k;
+            open.put(m.id, Math.abs(goal - value) < 0.004f ? goal : value);
+        }
+        for (int i = 0; i < scroll.length; i++) scroll[i] += (scrollTarget[i] - scroll[i]) * k;
     }
 
     @Override
     public void render(DrawContext g, int mouseX, int mouseY, float delta) {
-        float in = Math.min(1f, (System.nanoTime() - born) / 200e6f);
-        appear = 1 - (1 - in) * (1 - in);
+        if (closing != 0 && leaving() == 0) {
+            client.setScreen(parent instanceof ChatScreen ? null : parent);
+            return;
+        }
+        advance();
+        float age = (System.nanoTime() - born) / 1e9f, out = leaving();
         float f = factor();
         double mx = mouseX(), my = mouseY();
-        float radius = (float) Modules.num("style", "radius");
+        float radius = (float) Modules.num("theme", "radius");
         g.getMatrices().pushMatrix();
         g.getMatrices().scale(f, f);
 
+        appear = ease(age / 0.3f) * out;
         String head = search.isEmpty() ? "Начните печатать — поиск" : "Поиск: " + search;
-        int hw = Math.max(150, widthOf(head) + 20);
-        panel(g, (vw() - hw) / 2, 10, hw, 17, radius, false);
+        float hw = Anim.to("menu.search", Math.max(150, widthOf(head) + 24), 16f);
+        panel(g, Math.round((vw() - hw) / 2f), 10, Math.round(hw), 17, radius, false);
         text(g, head, (vw() - widthOf(head)) / 2, 15, search.isEmpty() ? MUTED : WHITE);
 
         String tip = "";
         for (Category c : Category.values()) {
             int i = c.ordinal(), x = columnX(i);
+            // Колонки появляются по очереди.
+            appear = ease((age - i * 0.03f) / 0.32f) * out;
+            if (appear <= 0.02f) continue;
             List<Row> rows = rows(c);
-            scroll[i] = Math.max(0, Math.min(scroll[i], Math.max(0, height(rows) - viewHeight())));
+            scrollTarget[i] = Math.max(0, Math.min(scrollTarget[i], Math.max(0, height(rows) - viewHeight())));
             int view = Math.min(viewHeight(), height(rows));
-            // Колонки выезжают по очереди.
-            int drop = Math.round((1 - appear) * (8 + i * 4));
-            panel(g, x, TOP - drop, COL, HEAD + view + 3, radius, false);
-            text(g, c.title, x + (COL - widthOf(c.title)) / 2, TOP + 5 - drop, WHITE);
-            g.fill(x + 6, TOP + HEAD - 2 - drop, x + COL - 6, TOP + HEAD - 1 - drop, fade(Modules.accent()));
-            g.enableScissor(x, TOP + HEAD - drop, x + COL, TOP + HEAD + view - drop);
-            if (rows.isEmpty()) text(g, "—", x + COL / 2 - 3, TOP + HEAD + 4, MUTED);
+            int drop = Math.round((1 - appear) * 18);
+            panel(g, x, TOP - drop, COL, HEAD + view + 4, radius, false);
+            int alpha = (int) (255 * appear) << 24;
+            screenSpace(g, () -> Draw.shade(g, x * f, (TOP - drop) * f, COL * f, HEAD * f, radius * f,
+                    alpha | Modules.deep(), alpha | Modules.light(), true, false));
+            text(g, c.title, x + (COL - widthOf(c.title)) / 2, TOP + 6 - drop, WHITE);
+            int from = TOP + HEAD + 2 - drop;
+            g.enableScissor(x, from, x + COL, from + view);
+            if (rows.isEmpty()) text(g, "—", x + COL / 2 - 3, from + 4, MUTED);
             for (Row r : rows) {
-                int y = TOP + HEAD + r.y - Math.round(scroll[i]) - drop;
-                boolean over = inside(mx, my, x, y, COL, r.height) && my >= TOP + HEAD && my < TOP + HEAD + view;
+                int y = from + r.y - Math.round(scroll[i]);
+                int bottom = r.clip == Integer.MAX_VALUE ? y + r.height : from + r.clip - Math.round(scroll[i]);
+                if (bottom <= y) continue;
+                boolean clipped = r.clip != Integer.MAX_VALUE && y + r.height > bottom;
+                if (clipped) g.enableScissor(x, y, x + COL, bottom);
+                boolean over = closing == 0 && inside(mx, my, x, y, COL, Math.min(r.height, bottom - y))
+                        && my >= from && my < from + view;
                 if (r.setting != null) setting(g, r, x, y, mx, i);
                 else if (r.graphics) {
-                    if (over) g.fill(x + 3, y, x + COL - 3, y + ROW, fade(0x30FFFFFF));
-                    text(g, "Настройки графики", x + 8, y + 4, Modules.accent());
+                    float hover = Anim.to("menu.graphics", over ? 1f : 0f, 14f);
+                    g.fill(x + 3, y, x + COL - 3, y + ROW, fade((int) (hover * 0x30) << 24 | 0xFFFFFF));
+                    text(g, "Настройки графики", x + 8, y + 4, 0xFF000000 | Modules.light());
                 } else {
                     module(g, r.module, x, y, over);
                     if (over) tip = r.module.description;
                 }
+                if (clipped) g.disableScissor();
             }
             g.disableScissor();
         }
 
-        for (int i = 0; i < 2; i++) {
+        appear = ease((age - 0.12f) / 0.3f) * out;
+        for (int i = 0; i < 2 && appear > 0.02f; i++) {
             int[] b = bottom(i);
             boolean sure = i == 1 && askingReset();
             boolean over = inside(mx, my, b[0], b[1], b[2], b[3]);
-            panel(g, b[0], b[1], b[2], b[3], radius, over || sure);
+            float hover = Anim.to("menu.bottom." + i, over || sure ? 1f : 0f, 14f);
+            panel(g, b[0], b[1], b[2], b[3], radius, false);
+            if (hover > 0.02f) {
+                float keep = appear;
+                appear *= hover;
+                panel(g, b[0], b[1], b[2], b[3], radius, true);
+                appear = keep;
+            }
             String label = i == 0 ? "Выкл. всё" : sure ? "Точно?" : "Сбросить";
-            text(g, label, b[0] + (b[2] - widthOf(label)) / 2, b[1] + 4, sure ? 0xFFFF8A96 : over ? WHITE : SOFT);
+            text(g, label, b[0] + (b[2] - widthOf(label)) / 2, b[1] + 4, over || sure ? WHITE : SOFT);
         }
-        if (!tip.isEmpty()) text(g, tip, (vw() - widthOf(tip)) / 2, vh() - 33, SOFT);
+        float tipShown = Anim.to("menu.tip", tip.isEmpty() ? 0f : 1f, 14f);
+        if (!tip.isEmpty()) lastTip = tip;
+        if (tipShown > 0.05f && appear > 0.02f) {
+            appear *= tipShown;
+            text(g, lastTip, (vw() - widthOf(lastTip)) / 2, vh() - 33, SOFT);
+        }
         g.getMatrices().popMatrix();
+    }
+
+    private String lastTip = "";
+
+    /** Рисует в координатах экрана, минуя уменьшение меню. */
+    private void screenSpace(DrawContext g, Runnable draw) {
+        var m = g.getMatrices();
+        m.pushMatrix();
+        m.identity();
+        draw.run();
+        m.popMatrix();
     }
 
     /** Панель рисуется в пикселях экрана, поэтому координаты меню переводим сами. */
@@ -207,17 +284,35 @@ public final class MenuScreen extends Screen {
     }
 
     private void module(DrawContext g, Module m, int x, int y, boolean over) {
-        float on = Anim.to("menu.on." + m.id, m.enabled ? 1f : 0f, 18f);
-        float hover = Anim.to("menu.hover." + m.id, over ? 1f : 0f, 18f);
+        float on = Anim.to("menu.on." + m.id, m.enabled ? 1f : 0f, 12f);
+        float hover = Anim.to("menu.hover." + m.id, over ? 1f : 0f, 14f);
+        float f = factor();
         if (on > 0.02f) {
-            g.fill(x + 3, y + 1, x + COL - 3, y + ROW - 1, fade((int) (on * 0x26) << 24 | (Modules.accent() & 0xFFFFFF)));
-            g.fill(x + 3, y + 1, x + 5, y + ROW - 1, fade((int) (on * 255) << 24 | (Modules.accent() & 0xFFFFFF)));
+            // Заливка выезжает слева направо.
+            int deep = fade((int) (on * 0xB0) << 24 | Modules.deep()), light = fade((int) (on * 0x28) << 24 | Modules.light());
+            int edge = fade((int) (on * 255) << 24 | Modules.light());
+            var matrix = g.getMatrices();
+            g.fill(x + 3, y + 1, x + 5, y + ROW - 1, edge);
+            int wide = Math.round((COL - 8) * (0.35f + 0.65f * on));
+            matrix.pushMatrix();
+            matrix.translate(x + 5, y + 1);
+            gradient(g, wide, ROW - 2, deep, light);
+            matrix.popMatrix();
         }
         if (hover > 0.02f) g.fill(x + 3, y + 1, x + COL - 3, y + ROW - 1, fade((int) (hover * 0x18) << 24 | 0xFFFFFF));
         boolean blocked = m.singleOnly && client.world != null && !client.isInSingleplayer();
         int color = blocked ? 0xFFFF7080 : m.enabled ? WHITE : m.settingsOnly ? SOFT : MUTED;
-        text(g, fit(m.name, COL - 20), x + 8, y + 4, color);
-        if (!m.settings.isEmpty()) text(g, m.id.equals(opened) ? "–" : "+", x + COL - 11, y + 4, MUTED);
+        int shift = Math.round(Math.max(hover, on) * 2);
+        text(g, fit(m.name, COL - 22), x + 8 + shift, y + 5, color);
+        if (!m.settings.isEmpty()) text(g, m.id.equals(opened) ? "–" : "+", x + COL - 11, y + 5, MUTED);
+    }
+
+    /** Переход слева направо в координатах меню: восемнадцать узких полос. */
+    private static void gradient(DrawContext g, int w, int h, int left, int right) {
+        for (int i = 0; i < 18; i++) {
+            int a = w * i / 18, b = w * (i + 1) / 18;
+            if (b > a) g.fill(a, 0, b, h, Draw.mix(left, right, i / 17f));
+        }
     }
 
     private void setting(DrawContext g, Row r, int x, int y, double mx, int column) {
@@ -253,6 +348,7 @@ public final class MenuScreen extends Screen {
 
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
+        if (closing != 0) return true;
         double mx = mouseX(), my = mouseY();
         int button = click.button();
         for (int i = 0; i < 2; i++) {
@@ -272,8 +368,8 @@ public final class MenuScreen extends Screen {
             int i = c.ordinal(), x = columnX(i);
             if (mx < x || mx >= x + COL || my < TOP + HEAD || my >= TOP + HEAD + viewHeight()) continue;
             for (Row r : rows(c)) {
-                int y = TOP + HEAD + r.y - Math.round(scroll[i]);
-                if (my < y || my >= y + r.height) continue;
+                int y = TOP + HEAD + 2 + r.y - Math.round(scroll[i]);
+                if (my < y || my >= y + r.height || r.y >= r.clip || my >= TOP + HEAD + 2 + r.clip - scroll[i]) continue;
                 Module m = r.module;
                 if (r.setting != null) {
                     Module.Setting s = r.setting;
@@ -313,7 +409,7 @@ public final class MenuScreen extends Screen {
     public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         double mx = mouseX();
         for (int i = 0; i < scroll.length; i++) {
-            if (mx >= columnX(i) && mx < columnX(i) + COL) scroll[i] -= (float) (vertical * ROW);
+            if (mx >= columnX(i) && mx < columnX(i) + COL) scrollTarget[i] -= (float) (vertical * ROW * 1.5);
         }
         return true;
     }
@@ -338,7 +434,8 @@ public final class MenuScreen extends Screen {
     @Override
     public void close() {
         Modules.save();
-        client.setScreen(parent instanceof ChatScreen ? null : parent);
+        // Само окно убирается в render, когда закончится затухание.
+        if (closing == 0) closing = System.nanoTime();
     }
 
     @Override
