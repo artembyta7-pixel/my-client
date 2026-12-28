@@ -33,6 +33,10 @@ public final class Modules {
         add(new Module("marker", "Маркер удара", "Крестик у прицела", Category.PVP, false)
                 .choice("color", "Цвет", 0, COLOR_NAMES)
                 .slider("size", "Размер", 3, 10, 1, 4));
+        add(new Module("critsound", "Звук крита", "Свой звук критического удара", Category.PVP, false)
+                .choice("sound", "Звук", 0, "Колокол", "Опыт", "Аметист", "Металл", "Динь")
+                .slider("volume", "Громкость, %", 10, 100, 10, 70)
+                .slider("pitch", "Высота", 0.5, 2, 0.1, 1.2));
         add(new Module("items", "Тотемы, яблоки", "И жемчуг, и стрелы", Category.PVP, false));
 
         add(new Module("ring", "Кольцо у цели", "Вокруг того, кого ударили", Category.VISUAL, false)
@@ -225,16 +229,32 @@ public final class Modules {
             if (root.has("originals")) {
                 for (var at : root.getAsJsonObject("originals").entrySet()) ORIGINALS.put(at.getKey(), at.getValue().getAsString());
             }
-            for (Module m : ALL.values()) {
-                JsonElement e = root.get(m.id);
-                if (e == null || !e.isJsonObject()) continue;
-                JsonObject o = e.getAsJsonObject();
-                if (o.has("enabled")) m.enabled = o.get("enabled").getAsBoolean();
-                for (Module.Setting s : m.settings) if (o.has(s.key)) s.set(o.get(s.key).getAsDouble());
-            }
+            apply(root);
         } catch (IOException | RuntimeException e) {
             MyClient.LOG.warn("Настройки не прочитаны, используются обычные", e);
         }
+    }
+
+    /** Берёт из JSON только знакомые функции и настройки. */
+    static void apply(JsonObject root) {
+        for (Module m : ALL.values()) {
+            JsonElement e = root.get(m.id);
+            if (e == null || !e.isJsonObject()) continue;
+            JsonObject o = e.getAsJsonObject();
+            if (o.has("enabled")) m.enabled = o.get("enabled").getAsBoolean();
+            for (Module.Setting s : m.settings) if (o.has(s.key)) s.set(o.get(s.key).getAsDouble());
+        }
+    }
+
+    static JsonObject toJson() {
+        JsonObject root = new JsonObject();
+        for (Module m : ALL.values()) {
+            JsonObject o = new JsonObject();
+            o.addProperty("enabled", m.enabled);
+            for (Module.Setting s : m.settings) o.addProperty(s.key, s.value);
+            root.add(m.id, o);
+        }
+        return root;
     }
 
     public static void save() {

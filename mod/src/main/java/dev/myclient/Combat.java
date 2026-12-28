@@ -3,6 +3,8 @@ package dev.myclient;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -25,6 +27,26 @@ final class Combat {
         // Удар по ещё не остывшей цели урона не наносит и в комбо не идёт.
         if (target.hurtTime == 0) combo++;
         hitAt = System.currentTimeMillis();
+        if (Modules.on("critsound") && crit(client.player)) playCrit(client);
+    }
+
+    /** Крит — удар в падении с полной силой. */
+    private static boolean crit(net.minecraft.client.network.ClientPlayerEntity p) {
+        return p.fallDistance > 0 && !p.isOnGround() && !p.isClimbing() && !p.isTouchingWater() && !p.isSprinting()
+                && !p.hasVehicle() && p.getAttackCooldownProgress(0.5f) > 0.9f;
+    }
+
+    static void playCrit(MinecraftClient client) {
+        if (client.player == null) return;
+        SoundEvent sound = switch ((int) Modules.num("critsound", "sound")) {
+            case 1 -> SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP;
+            case 2 -> SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME;
+            case 3 -> SoundEvents.BLOCK_ANVIL_LAND;
+            case 4 -> SoundEvents.ENTITY_ARROW_HIT_PLAYER;
+            default -> SoundEvents.BLOCK_NOTE_BLOCK_BELL.value();
+        };
+        client.player.playSound(sound, (float) Modules.num("critsound", "volume") / 100f,
+                (float) Modules.num("critsound", "pitch"));
     }
 
     static void tick(MinecraftClient client) {

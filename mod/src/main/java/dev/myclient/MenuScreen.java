@@ -58,8 +58,50 @@ public final class MenuScreen extends Screen {
     private int columnX(int i) { return (vw() - TOTAL) / 2 + i * (COL + GAP); }
     private int viewHeight() { return vh() - TOP - HEAD - 36; }
 
-    /** Кнопки внизу: 0 — выключить всё, 1 — сбросить всё. */
-    private int[] bottom(int index) { return new int[]{vw() / 2 - 82 + index * 84, vh() - 22, 80, 16}; }
+    /** Кнопки внизу: выключить всё, сбросить всё, студия, скопировать и вставить код. */
+    private int[] bottom(int index) { return new int[]{vw() / 2 - 242 + index * 98, vh() - 22, 92, 16}; }
+
+    private long askedPaste, noticeAt;
+    private String notice = "";
+
+    private String bottomLabel(int index) {
+        return switch (index) {
+            case 0 -> "Выкл. всё";
+            case 1 -> askingReset() ? "Точно?" : "Сбросить";
+            case 2 -> "Студия скинов";
+            case 3 -> "Копировать код";
+            default -> System.currentTimeMillis() - askedPaste < 3000 ? "Заменить всё?" : "Вставить код";
+        };
+    }
+
+    private void press(int index) {
+        if (index == 0) {
+            Modules.disableAll();
+        } else if (index == 1) {
+            if (askingReset()) {
+                Modules.reset();
+                resetAsked = 0;
+            } else {
+                resetAsked = System.currentTimeMillis();
+            }
+        } else if (index == 2) {
+            client.setScreen(new StudioScreen(this));
+        } else if (index == 3) {
+            client.keyboard.setClipboard(Studio.export());
+            say("Код скопирован — отправьте другу");
+        } else if (System.currentTimeMillis() - askedPaste < 3000) {
+            askedPaste = 0;
+            say(Studio.load(client.keyboard.getClipboard()) ? "Настройки и скины из кода применены"
+                    : "В буфере нет кода Moon Visuals");
+        } else {
+            askedPaste = System.currentTimeMillis();
+        }
+    }
+
+    private void say(String text) {
+        notice = text;
+        noticeAt = System.currentTimeMillis();
+    }
 
     private boolean askingReset() { return System.currentTimeMillis() - resetAsked < 3000; }
 
@@ -238,9 +280,10 @@ public final class MenuScreen extends Screen {
         }
 
         appear = ease((age - 0.12f) / 0.3f) * out;
-        for (int i = 0; i < 2 && appear > 0.02f; i++) {
+        for (int i = 0; i < 5 && appear > 0.02f; i++) {
             int[] b = bottom(i);
-            boolean sure = i == 1 && askingReset();
+            String label = bottomLabel(i);
+            boolean sure = label.endsWith("?");
             boolean over = inside(mx, my, b[0], b[1], b[2], b[3]);
             float hover = Anim.to("menu.bottom." + i, over || sure ? 1f : 0f, 14f);
             panel(g, b[0], b[1], b[2], b[3], radius, false);
@@ -250,9 +293,9 @@ public final class MenuScreen extends Screen {
                 panel(g, b[0], b[1], b[2], b[3], radius, true);
                 appear = keep;
             }
-            String label = i == 0 ? "Выкл. всё" : sure ? "Точно?" : "Сбросить";
             text(g, label, b[0] + (b[2] - widthOf(label)) / 2, b[1] + 4, over || sure ? WHITE : SOFT);
         }
+        if (System.currentTimeMillis() - noticeAt < 2500) tip = notice;
         float tipShown = Anim.to("menu.tip", tip.isEmpty() ? 0f : 1f, 14f);
         if (!tip.isEmpty()) lastTip = tip;
         if (tipShown > 0.05f && appear > 0.02f) {
@@ -351,17 +394,10 @@ public final class MenuScreen extends Screen {
         if (closing != 0) return true;
         double mx = mouseX(), my = mouseY();
         int button = click.button();
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 5; i++) {
             int[] b = bottom(i);
             if (button != 0 || !inside(mx, my, b[0], b[1], b[2], b[3])) continue;
-            if (i == 0) {
-                Modules.disableAll();
-            } else if (askingReset()) {
-                Modules.reset();
-                resetAsked = 0;
-            } else {
-                resetAsked = System.currentTimeMillis();
-            }
+            press(i);
             return true;
         }
         for (Category c : Category.values()) {
@@ -375,6 +411,7 @@ public final class MenuScreen extends Screen {
                     Module.Setting s = r.setting;
                     if (s.options != null) {
                         s.set((s.value + (button == 1 ? s.options.length - 1 : 1)) % s.options.length);
+                        if (m.id.equals("critsound")) Combat.playCrit(client);
                     } else if (button == 0) {
                         dragging = s;
                         draggingColumn = i;

@@ -220,6 +220,43 @@ public class ClientTest implements FabricClientGameTest {
             world.getServer().runCommand("kill @e[type=!player]");
             context.waitTicks(10);
 
+            // Студия скинов, звук крита и код для друга.
+            context.getInput().holdKeyFor(GLFW.GLFW_KEY_RIGHT_SHIFT, 3);
+            context.waitForScreen(MenuScreen.class);
+            context.waitTicks(20);
+            click(context, context.computeOnClient(c -> ((MenuScreen) c.currentScreen).bottomCenter(2)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            context.waitForScreen(dev.myclient.StudioScreen.class);
+            context.waitTicks(20);
+            click(context, context.computeOnClient(c -> ((dev.myclient.StudioScreen) c.currentScreen).presetCenter(0)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            context.waitTicks(10);
+            context.takeScreenshot("14-studio");
+            click(context, context.computeOnClient(c -> ((dev.myclient.StudioScreen) c.currentScreen).buttonCenter(0)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            context.waitTicks(20);
+            context.waitFor(c -> c.getOverlay() == null, 1200);
+            check(context, "скин надет и игра его видит", () -> {
+                var c = net.minecraft.client.MinecraftClient.getInstance();
+                var found = c.getResourceManager().getResource(net.minecraft.util.Identifier.ofVanilla("textures/item/diamond_sword.png"));
+                return found.isPresent() && found.get().getPackId().contains("moon-studio");
+            });
+            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            context.waitForScreen(MenuScreen.class);
+            context.waitTicks(10);
+            context.runOnClient(c -> Modules.get("critsound").enabled = true);
+            click(context, context.computeOnClient(c -> ((MenuScreen) c.currentScreen).bottomCenter(3)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            check(context, "код копируется", () -> net.minecraft.client.MinecraftClient.getInstance().keyboard.getClipboard().startsWith("MOON1:"));
+            context.runOnClient(c -> Modules.get("critsound").enabled = false);
+            click(context, context.computeOnClient(c -> ((MenuScreen) c.currentScreen).bottomCenter(4)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            click(context, context.computeOnClient(c -> ((MenuScreen) c.currentScreen).bottomCenter(4)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            check(context, "код возвращает настройки", () -> Modules.get("critsound").enabled);
+            context.waitTicks(20);
+            context.waitFor(c -> c.getOverlay() == null, 1200);
+            context.takeScreenshot("14b-code");
+            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            context.waitForScreen(null);
+            world.getServer().runCommand("item replace entity @p weapon.mainhand with diamond_sword");
+            context.waitTicks(20);
+            context.takeScreenshot("14c-sword");
+
             // Яркость не выдаёт эффект ночного зрения.
             world.getServer().runCommand("time set midnight");
             world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 45");
