@@ -369,7 +369,7 @@ public final class MenuScreen extends Screen {
             if (mx < x || mx >= x + COL || my < TOP + HEAD || my >= TOP + HEAD + viewHeight()) continue;
             for (Row r : rows(c)) {
                 int y = TOP + HEAD + 2 + r.y - Math.round(scroll[i]);
-                if (my < y || my >= y + r.height || r.y >= r.clip || my >= TOP + HEAD + 2 + r.clip - scroll[i]) continue;
+                if (my < y || my >= y + r.height || r.y >= r.clip || my - TOP - HEAD - 2 + scroll[i] >= r.clip) continue;
                 Module m = r.module;
                 if (r.setting != null) {
                     Module.Setting s = r.setting;
