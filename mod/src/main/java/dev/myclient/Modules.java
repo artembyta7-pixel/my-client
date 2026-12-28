@@ -28,7 +28,7 @@ public final class Modules {
                 .choice("dot", "Точка в центре", 1, "Нет", "Да"));
         add(new Module("target", "Цель", "Здоровье и броня того, на кого смотрите", Category.PVP, false));
         add(new Module("combo", "Комбо", "Сколько ударов подряд без урона", Category.PVP, false));
-        add(new Module("reach", "Дистанция удара", "С какого расстояния попали", Category.PVP, false));
+        add(new Module("reach", "Дальность удара", "С какого расстояния попали", Category.PVP, false));
         add(new Module("cps", "CPS", "Клики в секунду", Category.PVP, false));
         add(new Module("marker", "Маркер удара", "Крестик у прицела", Category.PVP, false)
                 .choice("color", "Цвет", 0, COLOR_NAMES)
@@ -41,7 +41,7 @@ public final class Modules {
         add(new Module("hit", "Частицы ударов", "Вспышка при ударе", Category.VISUAL, false)
                 .choice("kind", "Вид", 0, "Звёздочки", "Крит", "Сердечки")
                 .slider("amount", "Количество", 4, 40, 2, 16));
-        add(new Module("jump", "Круги от прыжка", "Светящееся кольцо", Category.VISUAL, false)
+        add(new Module("jump", "Круги прыжка", "Светящееся кольцо", Category.VISUAL, false)
                 .choice("color", "Цвет", 7, COLOR_NAMES)
                 .slider("size", "Размер", 0.5, 3, 0.25, 1.5)
                 .slider("time", "Длительность, мс", 300, 2000, 100, 800));
@@ -53,12 +53,12 @@ public final class Modules {
                 .choice("color", "Цвет", 8, COLOR_NAMES)
                 .slider("size", "Ширина", 0.3, 1, 0.02, 0.62)
                 .slider("height", "Высота", 0.1, 0.8, 0.02, 0.34));
-        add(new Module("air", "Частицы в воздухе", "Летают вокруг вас", Category.VISUAL, false)
+        add(new Module("air", "Частицы вокруг", "Летают вокруг вас", Category.VISUAL, false)
                 .choice("kind", "Вид", 0, "Звёздочки", "Снежинки", "Сердечки", "Огоньки")
                 .slider("amount", "Количество", 1, 10, 1, 4)
                 .choice("color", "Цвет огоньков", 7, COLOR_NAMES)
                 .slider("radius", "Радиус", 4, 24, 2, 12));
-        add(new Module("swing", "Анимация удара", "Стиль и скорость взмаха", Category.VISUAL, false)
+        add(new Module("swing", "Взмах меча", "Стиль и скорость взмаха", Category.VISUAL, false)
                 .choice("style", "Стиль", 1, "Обычный", "Рубящий", "Тычок", "Вращение")
                 .slider("ticks", "Длительность", 3, 20, 1, 10));
 

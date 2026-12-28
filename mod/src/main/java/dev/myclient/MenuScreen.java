@@ -16,7 +16,7 @@ import java.util.Locale;
 
 /** Меню колонками: по окну на раздел. ЛКМ включает, ПКМ плавно раскрывает настройки прямо в колонке. */
 public final class MenuScreen extends Screen {
-    private static final int COL = 96, GAP = 4, TOP = 36, HEAD = 20, ROW = 17, SETTING = 25;
+    private static final int COL = 112, GAP = 4, TOP = 36, HEAD = 20, ROW = 17, SETTING = 25;
     private static final int TOTAL = 8 * COL + 7 * GAP;
     private static final int WHITE = 0xFFFFFFFF, SOFT = 0xFFC3C8D2, MUTED = 0xFF7C828E;
 

@@ -352,7 +352,7 @@ final class Hud {
         chip(g, "combo", "Комбо " + Combat.combo, sw / 2 - 70, sh / 2 + 14, Modules.on("combo") && (Combat.combo > 0 || editing));
         chip(g, "reach", String.format("%.2f м", Combat.reach), sw / 2 - 70, sh / 2 + 36,
                 Modules.on("reach") && (Combat.recent() || editing));
-        chip(g, "cps", CLICKS.get(0).size() + " | " + CLICKS.get(1).size() + " CPS", sw / 2 - 25, sh - 70, Modules.on("cps"));
+        chip(g, "cps", CLICKS.get(0).size() + " | " + CLICKS.get(1).size() + " CPS", sw / 2 - 70, sh / 2 + 58, Modules.on("cps"));
     }
 
     private static void chip(DrawContext g, String id, String s, int x, int y, boolean visible) {
