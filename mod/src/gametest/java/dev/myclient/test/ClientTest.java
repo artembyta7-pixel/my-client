@@ -181,7 +181,7 @@ public class ClientTest implements FabricClientGameTest {
             context.takeScreenshot("7b-circle");
             key(context, GLFW.GLFW_KEY_N);
             context.runOnClient(client -> Modules.get("circle").enabled = false);
-            world.getServer().runCommand("execute at @p run tp @p ~ ~-3 ~ 0 10");
+            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 10");
             world.getServer().runCommand("execute at @p run summon pig ~1 ~ ~4 {NoAI:1b,Health:6f}");
             world.getServer().runCommand("execute at @p run summon cow ~-1 ~ ~4 {NoAI:1b}");
             context.waitTicks(30);

@@ -20,7 +20,7 @@ public final class Modules {
     private static final int[] COLORS = {0xFFFFFF, 0x4FD6FF, 0x9B7BFF, 0x5CF08A, 0xFFD84F, 0xFF5C6C, 0xFF8FD0, 0x3D7BFF};
 
     static {
-        add(new Module("block", "Подсветка блока", "Куда смотрите и куда встанет блок", Category.BUILD, false)
+        add(new Module("block", "Подсветка", "Куда смотрите и куда встанет блок", Category.BUILD, false)
                 .choice("place", "Место установки", 1, "Нет", "Да")
                 .choice("color", "Цвет", 1, COLOR_NAMES)
                 .slider("fill", "Заливка, %", 0, 80, 5, 20)
@@ -36,7 +36,7 @@ public final class Modules {
         add(new Module("spawn", "Спавн мобов", "Крестики там, где темно", Category.BUILD, false)
                 .slider("radius", "Радиус", 4, 16, 1, 10));
 
-        add(new Module("mobhp", "Здоровье мобов", "Полоски над теми, кого видно", Category.PVE, false)
+        add(new Module("mobhp", "ХП мобов", "Полоски над теми, кого видно", Category.PVE, false)
                 .slider("range", "Дальность", 8, 32, 2, 20));
         add(new Module("target", "Цель", "Здоровье и броня", Category.PVE, false));
         add(new Module("food", "Еда", "И что даст еда в руке", Category.PVE, false));
@@ -44,7 +44,7 @@ public final class Modules {
                 .choice("beam", "Луч в мире", 1, "Нет", "Да")
                 .choice("color", "Цвет луча", 1, COLOR_NAMES));
         add(new Module("death", "Метка смерти", "Куда идти за вещами", Category.PVE, false));
-        add(new Module("items", "Тотемы и стрелы", "Сколько осталось", Category.PVE, false));
+        add(new Module("items", "Тотемы, стрелы", "Сколько осталось", Category.PVE, false));
         add(new Module("warn", "Прочность", "Предупредит заранее", Category.PVE, false)
                 .slider("percent", "Порог, %", 5, 50, 5, 15)
                 .choice("sound", "Звук", 1, "Нет", "Да"));
@@ -93,7 +93,7 @@ public final class Modules {
         add(new Module("opt_distance", "Меньше чанков", "Дальность прорисовки", Category.SPEED, false)
                 .slider("chunks", "Чанков", 2, 16, 1, 6)
                 .slider("sim", "Симуляция, чанков", 5, 12, 1, 5));
-        add(new Module("opt_graphics", "Простая графика", "Свет, листва, тени, облака", Category.SPEED, false)
+        add(new Module("opt_graphics", "Проще графика", "Свет, листва, тени, облака", Category.SPEED, false)
                 .slider("percent", "Мобы видны, %", 50, 100, 25, 50));
         add(new Module("particles", "Мало частиц", "Сколько показывать", Category.SPEED, false)
                 .slider("percent", "Частиц, %", 0, 100, 5, 30));

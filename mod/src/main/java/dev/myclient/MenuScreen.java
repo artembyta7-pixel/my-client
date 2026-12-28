@@ -16,7 +16,7 @@ import java.util.Locale;
 
 /** Меню колонками: по окну на раздел. ЛКМ включает, ПКМ раскрывает настройки прямо в колонке. */
 public final class MenuScreen extends Screen {
-    private static final int COL = 96, GAP = 4, TOP = 36, HEAD = 18, ROW = 16, SETTING = 25;
+    private static final int COL = 100, GAP = 3, TOP = 36, HEAD = 18, ROW = 16, SETTING = 25;
     private static final int TOTAL = 6 * COL + 5 * GAP;
     private static final int WHITE = 0xFFFFFFFF, SOFT = 0xFFC3C8D2, MUTED = 0xFF7C828E;
 
@@ -146,14 +146,14 @@ public final class MenuScreen extends Screen {
         float in = Math.min(1f, (System.nanoTime() - born) / 200e6f);
         appear = 1 - (1 - in) * (1 - in);
         float f = factor();
-        double mx = mouseX() , my = mouseY();
+        double mx = mouseX(), my = mouseY();
         float radius = (float) Modules.num("style", "radius");
         g.getMatrices().pushMatrix();
         g.getMatrices().scale(f, f);
 
         String head = search.isEmpty() ? "Начните печатать — поиск" : "Поиск: " + search;
         int hw = Math.max(150, widthOf(head) + 20);
-        Panel.panel(g, (vw() - hw) / 2f * f, 10 * f, hw * f, 17 * f, radius, appear);
+        panel(g, (vw() - hw) / 2, 10, hw, 17, radius, false);
         text(g, head, (vw() - widthOf(head)) / 2, 15, search.isEmpty() ? MUTED : WHITE);
 
         String tip = "";
@@ -164,7 +164,7 @@ public final class MenuScreen extends Screen {
             int view = Math.min(viewHeight(), height(rows));
             // Колонки выезжают по очереди.
             int drop = Math.round((1 - appear) * (8 + i * 4));
-            panel(g, x, TOP - drop, COL, HEAD + view + 3, radius);
+            panel(g, x, TOP - drop, COL, HEAD + view + 3, radius, false);
             text(g, c.title, x + (COL - widthOf(c.title)) / 2, TOP + 5 - drop, WHITE);
             g.fill(x + 6, TOP + HEAD - 2 - drop, x + COL - 6, TOP + HEAD - 1 - drop, fade(Modules.accent()));
             g.enableScissor(x, TOP + HEAD - drop, x + COL, TOP + HEAD + view - drop);
@@ -188,7 +188,7 @@ public final class MenuScreen extends Screen {
             int[] b = bottom(i);
             boolean sure = i == 1 && askingReset();
             boolean over = inside(mx, my, b[0], b[1], b[2], b[3]);
-            Panel.panel(g, b[0] * f, b[1] * f, b[2] * f, b[3] * f, radius, appear, over || sure);
+            panel(g, b[0], b[1], b[2], b[3], radius, over || sure);
             String label = i == 0 ? "Выкл. всё" : sure ? "Точно?" : "Сбросить";
             text(g, label, b[0] + (b[2] - widthOf(label)) / 2, b[1] + 4, sure ? 0xFFFF8A96 : over ? WHITE : SOFT);
         }
@@ -197,12 +197,12 @@ public final class MenuScreen extends Screen {
     }
 
     /** Панель рисуется в пикселях экрана, поэтому координаты меню переводим сами. */
-    private void panel(DrawContext g, int x, int y, int w, int h, float radius) {
+    private void panel(DrawContext g, int x, int y, int w, int h, float radius, boolean bright) {
         float f = factor();
         var m = g.getMatrices();
         m.pushMatrix();
         m.identity();
-        Panel.panel(g, x * f, y * f, w * f, h * f, radius, appear);
+        Panel.panel(g, x * f, y * f, w * f, h * f, radius, appear, bright);
         m.popMatrix();
     }
 

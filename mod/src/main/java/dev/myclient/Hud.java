@@ -141,7 +141,7 @@ final class Hud {
         int stack = block ? hand.getMaxCount() : 64;
         String s = !block ? "Блоки в запасе" : count + "  (" + count / stack + " ст. + " + count % stack + ")";
         int w = width(s) + (block ? 32 : 16);
-        element(g, "held", sw / 2 + 96, sh - 24, w, 22, Modules.on("held") && (block || editing), true, () -> {
+        element(g, "held", sw - w - 5, sh - 152, w, 22, Modules.on("held") && (block || editing), true, () -> {
             if (block) g.drawItem(hand, 5, 3);
             text(g, s, block ? 26 : 8, 7, WHITE);
         });
@@ -153,7 +153,7 @@ final class Hud {
         String s = String.format("Еда %d/20  ·  насыщение %.1f", hunger.getFoodLevel(), hunger.getSaturationLevel());
         if (food != null) s += String.format("  ·  в руке +%d / +%.1f", food.nutrition(), food.saturation());
         String line = s;
-        element(g, "food", sw / 2 + 96, sh - 48, width(s) + 16, 18, Modules.on("food"), true, () -> text(g, line, 8, 5, WHITE));
+        element(g, "food", sw - width(s) - 21, sh - 126, width(s) + 16, 18, Modules.on("food"), true, () -> text(g, line, 8, 5, WHITE));
     }
 
     private static void marks(DrawContext g, MinecraftClient client, boolean editing, int sh) {
