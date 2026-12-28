@@ -1,14 +1,11 @@
 package dev.myclient.mixin;
 
-import dev.myclient.Glass;
 import dev.myclient.Modules;
 import dev.myclient.MyClient;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.client.util.math.MatrixStack;
-import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -23,14 +20,6 @@ public class GameRendererMixin {
     private float myclient$zoom = 1f;
     @Unique
     private long myclient$zoomTime;
-
-    /** Мир уже нарисован, интерфейс ещё нет — самое время снять копию для стекла. */
-    @Inject(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/render/GameRenderer;renderWorld(Lnet/minecraft/client/render/RenderTickCounter;)V",
-            shift = At.Shift.AFTER))
-    private void myclient$glass(RenderTickCounter counter, boolean tick, CallbackInfo ci) {
-        Glass.capture();
-    }
 
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
     private void myclient$fov(Camera camera, float tickProgress, boolean changingFov, CallbackInfoReturnable<Float> cir) {
@@ -49,20 +38,13 @@ public class GameRendererMixin {
         cir.setReturnValue(fov);
     }
 
-    @Inject(method = "getBasicProjectionMatrix", at = @At("RETURN"))
-    private void myclient$aspect(float fov, CallbackInfoReturnable<Matrix4f> cir) {
-        if (Modules.on("aspect")) {
-            cir.getReturnValue().m00(cir.getReturnValue().m00() * (float) Modules.num("aspect", "stretch"));
-        }
-    }
-
     @Inject(method = "bobView", at = @At("HEAD"), cancellable = true)
     private void myclient$bob(MatrixStack matrices, float tickProgress, CallbackInfo ci) {
-        if (Modules.on("no_bob")) ci.cancel();
+        if (Modules.on("steady") && Modules.num("steady", "bob") == 1) ci.cancel();
     }
 
     @Inject(method = "tiltViewWhenHurt", at = @At("HEAD"), cancellable = true)
     private void myclient$hurt(MatrixStack matrices, float tickProgress, CallbackInfo ci) {
-        if (Modules.on("no_hurt")) ci.cancel();
+        if (Modules.on("steady") && Modules.num("steady", "hurt") == 1) ci.cancel();
     }
 }

@@ -15,7 +15,7 @@ import net.minecraft.util.Identifier;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Главное меню в стиле лаунчера. Кнопки игры остаются настоящими, меняются только их вид и место. */
+/** Главное меню в стиле клиента. Кнопки игры остаются настоящими, меняются только их вид и место. */
 public final class TitleMenu {
     private record Item(ClickableWidget widget, String label) {}
 
@@ -43,7 +43,7 @@ public final class TitleMenu {
                 }
                 String[] labels = {"Одиночная игра", "Сетевая игра", "Настройки", "Выйти"};
                 widget.setDimensions(W, H);
-                widget.setPosition(X, top(height) + index * (H + 3));
+                widget.setPosition(left(width, index), top(height));
                 items.add(new Item(widget, labels[index]));
             }
             // Родную кнопку не рисуем, иначе её углы выглядывают из-под нашей. Нажатия работают как раньше.
@@ -52,33 +52,35 @@ public final class TitleMenu {
         });
     }
 
-    private static final int X = 32, W = 130, H = 20;
+    private static final int W = 108, H = 24, GAP = 4;
 
-    private static int top(int height) { return height / 2 - 24; }
+    /** Кнопки стоят в ряд внизу по центру. */
+    private static int left(int width, int index) { return width / 2 - (4 * W + 3 * GAP) / 2 + index * (W + GAP); }
 
-    /** Центр кнопки по её номеру сверху вниз — нужен проверке в игре. */
+    private static int top(int height) { return height - 58; }
+
+    /** Центр кнопки по её номеру слева направо — нужен проверке в игре. */
     public static int[] buttonCenter(int width, int height, int index) {
-        return new int[]{X + W / 2, top(height) + index * (H + 3) + H / 2};
+        return new int[]{left(width, index) + W / 2, top(height) + H / 2};
     }
 
     private static void draw(DrawContext g, List<Item> items, int width, int height) {
         var font = MinecraftClient.getInstance().textRenderer;
-        Draw.moon(g, X + 8, top(height) - 26, 8, 0xFF8FC2FF);
+        Text name = Text.literal("MOON VISUALS").setStyle(TITLE);
         g.getMatrices().pushMatrix();
-        g.getMatrices().translate(X + 22, top(height) - 34);
-        g.getMatrices().scale(1.6f, 1.6f);
-        g.drawText(font, Text.literal("Moon Visuals").setStyle(TITLE), 0, 0, 0xFFFFFFFF, false);
+        g.getMatrices().translate(width / 2f - font.getWidth(name), height * 0.36f);
+        g.getMatrices().scale(2f, 2f);
+        g.drawText(font, name, 0, 0, 0xFFFFFFFF, false);
         g.getMatrices().popMatrix();
-        g.drawText(font, Ui.text("1.21.11"), X + 23, top(height) - 17, 0xFF66749A, false);
+        g.fill(width / 2 - 20, (int) (height * 0.36f) + 26, width / 2 + 20, (int) (height * 0.36f) + 28, Modules.accent());
 
         for (Item item : items) {
             ClickableWidget w = item.widget;
             boolean hover = w.isHovered() || w.isSelected();
-            float on = Anim.to("title." + item.label, hover ? 1f : 0f, 16f, 0f);
             int x = w.getX(), y = w.getY();
-            Glass.panel(g, x, y, W, H, 8, 1f);
-            if (on > 0.02f) Glass.panel(g, x, y, W, H, 8, on, true);
-            g.drawText(font, Ui.text(item.label), x + 9 + Math.round(on * 3), y + 6, hover ? 0xFFFFFFFF : 0xFFC4CCE0, false);
+            Panel.panel(g, x, y, W, H, 2, 1f, hover);
+            int tw = font.getWidth(Ui.text(item.label));
+            g.drawText(font, Ui.text(item.label), x + (W - tw) / 2, y + 8, hover ? 0xFFFFFFFF : 0xFFB8BDC8, false);
         }
     }
 }

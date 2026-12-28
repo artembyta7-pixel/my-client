@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-/** Ползунки в настройках игры — тоже стеклянные. */
+/** Ползунки в настройках игры — в стиле клиента. */
 @Mixin(SliderWidget.class)
 public class SliderWidgetMixin {
     @Redirect(method = "renderWidget", at = @At(value = "INVOKE",

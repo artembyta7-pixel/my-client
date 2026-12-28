@@ -1,6 +1,5 @@
 package dev.myclient.mixin;
 
-import dev.myclient.Effects;
 import dev.myclient.Modules;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleManager;
@@ -18,7 +17,7 @@ public class ParticleManagerMixin {
             at = @At("HEAD"), cancellable = true)
     private void myclient$density(ParticleEffect effect, double x, double y, double z,
                                   double vx, double vy, double vz, CallbackInfoReturnable<Particle> cir) {
-        if (!Effects.own && Modules.on("particles")
+        if (Modules.on("particles")
                 && ThreadLocalRandom.current().nextInt(100) >= (int) Modules.num("particles", "percent")) {
             cir.setReturnValue(null);
         }

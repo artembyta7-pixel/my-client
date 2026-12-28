@@ -20,113 +20,84 @@ public final class Modules {
     private static final int[] COLORS = {0xFFFFFF, 0x4FD6FF, 0x9B7BFF, 0x5CF08A, 0xFFD84F, 0xFF5C6C, 0xFF8FD0, 0x3D7BFF};
 
     static {
-        add(new Module("air", "Частицы в воздухе", "Летают вокруг вас", Category.EFFECTS, false)
-                .choice("kind", "Вид", 0, "Звёздочки", "Снежинки", "Сердечки", "Огоньки")
-                .slider("amount", "Количество", 1, 10, 1, 4)
-                .choice("color", "Цвет огоньков", 7, COLOR_NAMES)
-                .slider("radius", "Радиус", 4, 24, 2, 12));
-        add(new Module("jump", "Круги от прыжка", "Светящееся кольцо", Category.EFFECTS, false)
-                .choice("color", "Цвет", 7, COLOR_NAMES)
-                .slider("size", "Размер", 0.5, 3, 0.25, 1.5)
-                .slider("time", "Длительность, мс", 300, 2000, 100, 800));
-        add(new Module("ring", "Кольцо у цели", "Кого вы ударили", Category.EFFECTS, false)
-                .choice("color", "Цвет", 7, COLOR_NAMES)
-                .slider("speed", "Скорость", 0.5, 3, 0.25, 1)
-                .slider("seconds", "Держится, сек", 1, 10, 1, 3));
-        add(new Module("hit", "Частицы ударов", "Вспышка при ударе", Category.EFFECTS, false)
-                .choice("kind", "Вид", 0, "Звёздочки", "Крит", "Сердечки")
-                .slider("amount", "Количество", 4, 40, 2, 16));
-        add(new Module("marker", "Маркер попадания", "Крестик у прицела", Category.EFFECTS, false)
-                .choice("color", "Цвет", 0, COLOR_NAMES)
-                .slider("size", "Размер", 3, 10, 1, 4));
-        add(new Module("block", "Подсветка блока", "Куда вы смотрите", Category.EFFECTS, false)
-                .choice("color", "Цвет", 7, COLOR_NAMES)
-                .slider("fill", "Заливка, %", 0, 80, 5, 25)
+        add(new Module("block", "Подсветка блока", "Куда смотрите и куда встанет блок", Category.BUILD, false)
+                .choice("place", "Место установки", 1, "Нет", "Да")
+                .choice("color", "Цвет", 1, COLOR_NAMES)
+                .slider("fill", "Заливка, %", 0, 80, 5, 20)
                 .slider("line", "Толщина рамки", 1, 6, 0.5, 2.5));
-        add(new Module("shaders", "Шейдеры", "Тени, вода, свет", Category.EFFECTS, false)
-                .choice("pack", "Набор", 1, "Быстрые", "Красивые"));
+        add(new Module("ruler", "Линейка", "B: первая точка, вторая, убрать", Category.BUILD, false)
+                .choice("color", "Цвет", 4, COLOR_NAMES));
+        add(new Module("circle", "Круг и купол", "V: центр там, куда смотрите", Category.BUILD, false)
+                .choice("shape", "Фигура", 0, "Круг", "Купол")
+                .slider("radius", "Радиус", 2, 24, 1, 6)
+                .slider("height", "Высота круга", 1, 8, 1, 1)
+                .choice("color", "Цвет", 3, COLOR_NAMES));
+        add(new Module("held", "Блоки в запасе", "Сколько блока из руки", Category.BUILD, false));
+        add(new Module("spawn", "Спавн мобов", "Крестики там, где темно", Category.BUILD, false)
+                .slider("radius", "Радиус", 4, 16, 1, 10));
 
-        add(new Module("swing", "Анимация удара", "Стиль и скорость", Category.PLAYER, false)
-                .choice("style", "Стиль", 1, "Обычный", "Рубящий", "Тычок", "Вращение")
-                .slider("ticks", "Длительность взмаха", 3, 20, 1, 10));
-        add(new Module("hat", "Китайская шляпа", "Видна от 3 лица", Category.PLAYER, false)
-                .choice("color", "Цвет", 8, COLOR_NAMES)
-                .slider("size", "Ширина", 0.3, 1, 0.02, 0.62)
-                .slider("height", "Высота", 0.1, 0.8, 0.02, 0.34));
-        add(new Module("trail", "След за игроком", "Виден от 3 лица", Category.PLAYER, false)
-                .choice("color", "Цвет", 7, COLOR_NAMES)
-                .slider("time", "Длина, мс", 200, 2000, 100, 600)
-                .slider("height", "Высота", 0.2, 1.8, 0.1, 1.1));
+        add(new Module("mobhp", "Здоровье мобов", "Полоски над теми, кого видно", Category.PVE, false)
+                .slider("range", "Дальность", 8, 32, 2, 20));
+        add(new Module("target", "Цель", "Здоровье и броня", Category.PVE, false));
+        add(new Module("food", "Еда", "И что даст еда в руке", Category.PVE, false));
+        add(new Module("marks", "Метки", "N: поставить или убрать", Category.PVE, false)
+                .choice("beam", "Луч в мире", 1, "Нет", "Да")
+                .choice("color", "Цвет луча", 1, COLOR_NAMES));
+        add(new Module("death", "Метка смерти", "Куда идти за вещами", Category.PVE, false));
+        add(new Module("items", "Тотемы и стрелы", "Сколько осталось", Category.PVE, false));
+        add(new Module("warn", "Прочность", "Предупредит заранее", Category.PVE, false)
+                .slider("percent", "Порог, %", 5, 50, 5, 15)
+                .choice("sound", "Звук", 1, "Нет", "Да"));
+
+        add(new Module("style", "Вид панелей", "Цвет, плотность, углы", Category.HUD, false)
+                .choice("color", "Цвет выделения", 0, COLOR_NAMES)
+                .slider("opacity", "Плотность, %", 40, 100, 5, 90)
+                .slider("radius", "Скругление", 0, 8, 1, 2)
+                .onlySettings());
+        add(new Module("watermark", "FPS и время", "Строка сверху", Category.HUD, false)
+                .choice("fps", "FPS", 1, "Нет", "Да").choice("ping", "Пинг", 1, "Нет", "Да")
+                .choice("clock", "Часы", 1, "Нет", "Да"));
+        add(new Module("coords", "Координаты", "Где вы и куда смотрите", Category.HUD, false)
+                .choice("nether", "Нижний мир", 1, "Нет", "Да").choice("speed", "Скорость бега", 0, "Нет", "Да"));
+        add(new Module("armor", "Броня", "Прочность", Category.HUD, false)
+                .choice("layout", "Расположение", 0, "В ряд", "Столбиком").choice("percent", "Проценты", 1, "Нет", "Да"));
+        add(new Module("potions", "Эффекты зелий", "Список и время", Category.HUD, false));
+        add(new Module("keys", "Клавиши", "WASD и мышь", Category.HUD, false)
+                .choice("mouse", "Кнопки мыши", 1, "Нет", "Да").choice("space", "Пробел", 1, "Нет", "Да")
+                .choice("cps", "Клики в секунду", 1, "Нет", "Да"));
 
         add(new Module("sky", "Цвет неба", "Любой оттенок", Category.WORLD, false)
                 .slider("r", "Красный", 0, 255, 5, 0)
                 .slider("g", "Зелёный", 0, 255, 5, 0)
                 .slider("b", "Синий", 0, 255, 5, 0)
-                .choice("stars", "Звёзды на небе", 1, "Нет", "Да")
-                .slider("strength", "Сила с шейдерами, %", 30, 100, 5, 90));
-        add(new Module("time", "Своё время суток", "Только на экране", Category.WORLD, false)
+                .slider("strength", "С шейдерами, %", 30, 100, 5, 90));
+        add(new Module("time", "Время суток", "Только на экране", Category.WORLD, false)
                 .slider("hour", "Час", 0, 23, 1, 18));
         add(new Module("no_fog", "Убрать туман", "Даль видно чётко", Category.WORLD, false));
         add(new Module("light", "Яркость", "Видно в темноте", Category.WORLD, true));
-
-        add(new Module("glass", "Вид стекла", "Для панелей на экране", Category.HUD, false)
-                .slider("opacity", "Плотность, %", 40, 100, 5, 100)
-                .slider("radius", "Скругление", 0, 12, 1, 7));
-        add(new Module("items", "Счётчик предметов", "Тотемы, яблоки, стрелы", Category.HUD, false));
-        add(new Module("compass", "Компас", "Стороны света сверху", Category.HUD, false));
-        add(new Module("death", "Метка смерти", "Куда идти за вещами", Category.HUD, false));
-        add(new Module("warn", "Прочность на исходе", "Предупредит заранее", Category.HUD, false)
-                .slider("percent", "Порог, %", 5, 50, 5, 15)
-                .choice("sound", "Звук", 1, "Нет", "Да"));
-        add(new Module("lowhp", "Мало здоровья", "Красные края экрана", Category.HUD, false)
-                .slider("hearts", "Порог, сердец", 1, 8, 1, 3));
-        add(new Module("watermark", "Водяной знак", "FPS, пинг, время", Category.HUD, false)
-                .choice("fps", "FPS", 1, "Нет", "Да").choice("ping", "Пинг", 1, "Нет", "Да")
-                .choice("clock", "Часы", 1, "Нет", "Да"));
-        add(new Module("modules", "Список функций", "Что включено", Category.HUD, false)
-                .choice("color", "Цвет полосок", 1, COLOR_NAMES));
-        add(new Module("target", "Цель", "Здоровье и броня", Category.HUD, false));
-        add(new Module("keys", "Клавиши", "WASD и мышь", Category.HUD, false)
-                .choice("mouse", "Кнопки мыши", 1, "Нет", "Да").choice("space", "Пробел", 1, "Нет", "Да")
-                .choice("cps", "Клики в секунду", 1, "Нет", "Да"));
-        add(new Module("armor", "Броня", "Прочность", Category.HUD, false)
-                .choice("layout", "Расположение", 0, "В ряд", "Столбиком").choice("percent", "Проценты", 1, "Нет", "Да"));
-        add(new Module("potions", "Эффекты зелий", "Список и время", Category.HUD, false));
-        add(new Module("coords", "Координаты", "Где вы", Category.HUD, false)
-                .choice("nether", "Координаты Нижнего мира", 1, "Нет", "Да").choice("speed", "Скорость бега", 0, "Нет", "Да"));
-        add(new Module("crosshair", "Свой прицел", "Живой, плавный", Category.HUD, false)
-                .choice("color", "Цвет", 0, COLOR_NAMES)
-                .slider("size", "Длина", 2, 10, 1, 4)
-                .slider("gap", "Зазор", 0, 8, 1, 2)
-                .choice("dot", "Точка в центре", 1, "Нет", "Да")
-                .slider("thick", "Толщина", 1, 3, 1, 1));
+        add(new Module("shaders", "Шейдеры", "Тени, вода, свет", Category.WORLD, false)
+                .choice("pack", "Набор", 1, "Быстрые", "Красивые"));
 
         add(new Module("fov", "Угол обзора", "Свой FOV", Category.CAMERA, false)
                 .slider("value", "Угол обзора", 30, 130, 1, 90));
         add(new Module("zoom", "Приближение", "Держите клавишу C", Category.CAMERA, false)
                 .slider("power", "Во сколько раз", 2, 8, 0.5, 4)
                 .slider("smooth", "Плавность", 4, 30, 2, 14));
-        add(new Module("aspect", "Растянутый экран", "Шире модели", Category.CAMERA, false)
-                .slider("stretch", "Растяжение", 1, 1.8, 0.05, 1.3));
         add(new Module("low_fire", "Низкий огонь", "Не закрывает обзор", Category.CAMERA, false)
                 .slider("down", "Опустить, %", 10, 60, 5, 30));
-        add(new Module("no_bob", "Без покачивания", "Ровная камера", Category.CAMERA, false));
-        add(new Module("no_hurt", "Без тряски", "При получении урона", Category.CAMERA, false));
-        add(new Module("third", "Дальность камеры", "Вид от третьего лица", Category.CAMERA, false)
-                .slider("distance", "Расстояние", 2, 16, 0.5, 6));
+        add(new Module("steady", "Ровная камера", "Без покачивания и тряски", Category.CAMERA, false)
+                .choice("bob", "Без качания", 1, "Нет", "Да")
+                .choice("hurt", "Без тряски", 1, "Нет", "Да"));
 
         add(new Module("opt_all", "Максимум FPS", "Включает всё сразу", Category.SPEED, false));
         add(new Module("opt_distance", "Меньше чанков", "Дальность прорисовки", Category.SPEED, false)
                 .slider("chunks", "Чанков", 2, 16, 1, 6)
                 .slider("sim", "Симуляция, чанков", 5, 12, 1, 5));
-        add(new Module("opt_entities", "Лёгкие существа", "Без теней, ближе", Category.SPEED, false)
-                .slider("percent", "Дальность, %", 50, 100, 25, 50));
-        add(new Module("opt_graphics", "Простая графика", "Свет, листва, вода", Category.SPEED, false));
-        add(new Module("opt_clouds", "Без облаков", "Меньше нагрузка", Category.SPEED, false));
+        add(new Module("opt_graphics", "Простая графика", "Свет, листва, тени, облака", Category.SPEED, false)
+                .slider("percent", "Мобы видны, %", 50, 100, 25, 50));
         add(new Module("particles", "Мало частиц", "Сколько показывать", Category.SPEED, false)
                 .slider("percent", "Частиц, %", 0, 100, 5, 30));
-        add(new Module("opt_vsync", "Без лимита кадров", "Верт. синхронизация выкл.", Category.SPEED, false));
-        add(new Module("opt_blur", "Без размытия", "Стекло без фона", Category.SPEED, false));
+        add(new Module("opt_vsync", "Без лимита FPS", "Верт. синхронизация выкл.", Category.SPEED, false));
     }
 
     private Modules() {}
@@ -182,12 +153,8 @@ public final class Modules {
 
     public static int rgb(String id) { return rgb(id, 0); }
 
-    /** Переливы от голубого к синему для списка функций. */
-    static int gradient(int row) {
-        float t = (float) (0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 500.0 - row * 0.5));
-        int r = (int) (0x2C + (0x8F - 0x2C) * t), g = (int) (0x6A + (0xD0 - 0x6A) * t);
-        return (r << 16) | (g << 8) | 0xFF;
-    }
+    /** Цвет выделения в меню и на экране. */
+    static int accent() { return 0xFF000000 | rgb("style"); }
 
     private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("myclient.json"); }
 

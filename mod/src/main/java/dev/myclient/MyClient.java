@@ -8,7 +8,6 @@ import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.option.CloudRenderMode;
 import net.minecraft.client.option.SimpleOption;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.util.ActionResult;
@@ -30,12 +29,8 @@ public final class MyClient implements ClientModInitializer {
     public void onInitializeClient() {
         Modules.load();
         HudElementRegistry.addLast(Identifier.of("myclient", "hud"), (context, counter) -> Hud.render(context));
-        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (context, counter) -> {
-            if (!Hud.crosshair(context)) vanilla.render(context, counter);
-        });
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (world.isClient()) {
-                Effects.hit(entity);
                 World3D.hit(entity);
             }
             return ActionResult.PASS;
@@ -59,9 +54,10 @@ public final class MyClient implements ClientModInitializer {
 
         if (client.world == null || client.player == null) {
             nightVisionAdded = false;
+            Tools.forget();
             return;
         }
-        Effects.tick(client);
+        Tools.tick(client);
         optimize(client);
         Shaders.tick(client);
         Alerts.tick(client);
@@ -95,18 +91,17 @@ public final class MyClient implements ClientModInitializer {
         var o = client.options;
         override("opt_distance", Modules.boost("opt_distance"), o.getViewDistance(), (int) Modules.num("opt_distance", "chunks"));
         override("opt_sim", Modules.boost("opt_distance"), o.getSimulationDistance(), (int) Modules.num("opt_distance", "sim"));
-        override("opt_entities", Modules.boost("opt_entities"), o.getEntityDistanceScaling(),
-                Modules.num("opt_entities", "percent") / 100.0);
-        override("opt_shadows", Modules.boost("opt_entities"), o.getEntityShadows(), false);
-        override("opt_clouds", Modules.boost("opt_clouds"), o.getCloudRenderMode(), CloudRenderMode.OFF);
         boolean simple = Modules.boost("opt_graphics");
+        override("opt_entities", simple, o.getEntityDistanceScaling(), Modules.num("opt_graphics", "percent") / 100.0);
+        override("opt_shadows", simple, o.getEntityShadows(), false);
+        override("opt_clouds", simple, o.getCloudRenderMode(), CloudRenderMode.OFF);
         override("opt_light", simple, o.getAo(), false);
         override("opt_biome", simple, o.getBiomeBlendRadius(), 0);
         override("opt_leaves", simple, o.getCutoutLeaves(), false);
         override("opt_transparency", simple, o.getImprovedTransparency(), false);
         override("opt_vsync", Modules.boost("opt_vsync"), o.getEnableVsync(), false);
         override("opt_vsync.fps", Modules.boost("opt_vsync"), o.getMaxFps(), 260);
-        override("opt_blur", Modules.boost("opt_blur"), o.getMenuBackgroundBlurriness(), 0);
+        override("opt_blur", simple, o.getMenuBackgroundBlurriness(), 0);
     }
 
     /** «Яркость»: ночное зрение только на вашем экране, без значка и без строки в списках. */

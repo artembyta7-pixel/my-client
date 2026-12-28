@@ -35,8 +35,13 @@ public class ClientTest implements FabricClientGameTest {
         context.waitTicks(3);
     }
 
-    private static int[] card(ClientGameTestContext context, int index) {
-        return context.computeOnClient(client -> ((MenuScreen) client.currentScreen).cardCenter(index));
+    private static int[] row(ClientGameTestContext context, String id) {
+        return context.computeOnClient(client -> ((MenuScreen) client.currentScreen).rowCenter(id));
+    }
+
+    private static void key(ClientGameTestContext context, int key) {
+        context.getInput().holdKeyFor(key, 3);
+        context.waitTicks(3);
     }
 
     private static void check(ClientGameTestContext context, String what, java.util.function.BooleanSupplier ok) {
@@ -86,31 +91,29 @@ public class ClientTest implements FabricClientGameTest {
             context.waitForScreen(MenuScreen.class);
             context.waitTicks(20);
             context.takeScreenshot("2-menu");
-            click(context, card(context, 0), GLFW.GLFW_MOUSE_BUTTON_LEFT);
-            check(context, "ЛКМ включает функцию", () -> Modules.get("air").enabled);
-            click(context, card(context, 0), GLFW.GLFW_MOUSE_BUTTON_LEFT);
-            check(context, "ЛКМ выключает функцию", () -> !Modules.get("air").enabled);
-            click(context, card(context, 0), GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+            click(context, row(context, "ruler"), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            check(context, "ЛКМ включает функцию", () -> Modules.get("ruler").enabled);
+            click(context, row(context, "ruler"), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            check(context, "ЛКМ выключает функцию", () -> !Modules.get("ruler").enabled);
+            click(context, row(context, "circle"), GLFW.GLFW_MOUSE_BUTTON_RIGHT);
             context.waitTicks(10);
             context.takeScreenshot("3-settings");
-            click(context, card(context, 0), GLFW.GLFW_MOUSE_BUTTON_RIGHT);
-            click(context, context.computeOnClient(client ->
-                    ((MenuScreen) client.currentScreen).tabCenter(Module.Category.WORLD)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
-            click(context, card(context, 0), GLFW.GLFW_MOUSE_BUTTON_LEFT);
-            check(context, "вкладка Мир включает цвет неба", () -> Modules.get("sky").enabled);
-            context.getInput().typeChars("облак");
+            click(context, row(context, "circle"), GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+            click(context, row(context, "sky"), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            check(context, "колонка Мир включает цвет неба", () -> Modules.get("sky").enabled);
+            context.getInput().typeChars("огонь");
             context.waitTicks(10);
             context.takeScreenshot("4-search");
-            click(context, card(context, 0), GLFW.GLFW_MOUSE_BUTTON_LEFT);
-            check(context, "поиск находит облака", () -> Modules.get("opt_clouds").enabled);
+            click(context, row(context, "low_fire"), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            check(context, "поиск находит огонь", () -> Modules.get("low_fire").enabled);
             check(context, "настройки сохраняются в файл", () -> {
-                Modules.get("opt_clouds").enabled = false;
+                Modules.get("low_fire").enabled = false;
                 Modules.load();
-                return Modules.get("opt_clouds").enabled;
+                return Modules.get("low_fire").enabled;
             });
             context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
             context.waitForScreen(null);
-            context.runOnClient(client -> Modules.get("opt_clouds").enabled = false);
+            context.runOnClient(client -> Modules.get("low_fire").enabled = false);
             context.waitTicks(40);
             context.takeScreenshot("5-black-sky");
 
@@ -144,55 +147,56 @@ public class ClientTest implements FabricClientGameTest {
                 Modules.get("sky").settings.get(2).set(90);
             });
             context.waitTicks(60);
-            context.getInput().holdKey(GLFW.GLFW_KEY_W);
-            context.waitTicks(3);
             context.takeScreenshot("6-all-on");
-            context.getInput().releaseKey(GLFW.GLFW_KEY_W);
-            context.getInput().holdKeyFor(GLFW.GLFW_KEY_SPACE, 3);
-            context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
-            context.runOnClient(client -> client.options.setPerspective(Perspective.THIRD_PERSON_BACK));
-            context.waitTicks(3);
-            context.takeScreenshot("7-third-person");
-            context.getInput().holdKeyFor(GLFW.GLFW_KEY_SPACE, 3);
-            context.getInput().holdKey(GLFW.GLFW_KEY_W);
-            context.waitTicks(9);
-            context.takeScreenshot("7b-effects");
-            context.getInput().releaseKey(GLFW.GLFW_KEY_W);
             MixinEnvironment.getCurrentEnvironment().audit();
-            // Объёмные эффекты крупно: кольцо, след, рамка блока, кольцо у цели.
+
+            // Линейка, круг, блоки в руке, здоровье мобов, тёмные блоки, метки.
             context.runOnClient(client -> {
                 for (Module m : Modules.all()) m.enabled = false;
-                for (String id : new String[]{"jump", "trail", "ring", "block", "target", "marker", "third"}) {
+                for (String id : new String[]{"block", "ruler", "circle", "held", "mobhp", "marks", "food", "target"}) {
                     Modules.get(id).enabled = true;
                 }
-                Modules.get("third").settings.get(0).set(4);
-                client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+                client.options.setPerspective(Perspective.FIRST_PERSON);
             });
             world.getServer().runCommand("kill @e[type=!player]");
-            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 35");
+            world.getServer().runCommand("item replace entity @p weapon.mainhand with stone 64");
+            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 40");
             context.waitTicks(30);
-            context.getInput().holdKey(GLFW.GLFW_KEY_A);
-            context.getInput().holdKeyFor(GLFW.GLFW_KEY_SPACE, 2);
-            context.waitTicks(5);
-            context.takeScreenshot("7c-jump");
-            context.getInput().releaseKey(GLFW.GLFW_KEY_A);
+            key(context, GLFW.GLFW_KEY_B);
+            key(context, GLFW.GLFW_KEY_N);
+            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 30 30");
             context.waitTicks(20);
-            context.runOnClient(client -> client.options.setPerspective(Perspective.FIRST_PERSON));
-            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 20");
-            world.getServer().runCommand("execute at @p run summon pig ~ ~ ~2.2 {NoAI:1b}");
+            key(context, GLFW.GLFW_KEY_B);
+            check(context, "линейка ставит две точки", () -> dev.myclient.Tools.from != null && dev.myclient.Tools.to != null);
+            check(context, "метка ставится", () -> dev.myclient.Tools.here(net.minecraft.client.MinecraftClient.getInstance()).size() == 1);
+            context.takeScreenshot("7a-ruler");
+            key(context, GLFW.GLFW_KEY_B);
+            check(context, "третье нажатие убирает линейку", () -> dev.myclient.Tools.from == null);
+            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 25");
+            context.waitTicks(20);
+            key(context, GLFW.GLFW_KEY_V);
+            check(context, "круг ставится", () -> dev.myclient.Tools.center != null && dev.myclient.Tools.shape().size() > 20);
+            world.getServer().runCommand("execute at @p run tp @p ~ ~3 ~-4 0 35");
+            context.waitTicks(15);
+            context.takeScreenshot("7b-circle");
+            key(context, GLFW.GLFW_KEY_N);
+            context.runOnClient(client -> Modules.get("circle").enabled = false);
+            world.getServer().runCommand("execute at @p run tp @p ~ ~-3 ~ 0 10");
+            world.getServer().runCommand("execute at @p run summon pig ~1 ~ ~4 {NoAI:1b,Health:6f}");
+            world.getServer().runCommand("execute at @p run summon cow ~-1 ~ ~4 {NoAI:1b}");
             context.waitTicks(30);
-            context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
-            context.waitTicks(3);
-            context.takeScreenshot("7d-target");
+            context.takeScreenshot("7c-mobs");
             world.getServer().runCommand("kill @e[type=!player]");
-            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 45");
-            context.waitTicks(30);
-            context.takeScreenshot("7e-block");
+            world.getServer().runCommand("item replace entity @p weapon.mainhand with diamond_sword");
 
             // Яркость не выдаёт эффект ночного зрения.
             world.getServer().runCommand("time set midnight");
+            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 45");
+            context.runOnClient(client -> Modules.get("spawn").enabled = true);
             context.waitTicks(60);
+            check(context, "тёмные блоки найдены", () -> !dev.myclient.Tools.DARK.isEmpty());
             context.takeScreenshot("7f-dark");
+            context.runOnClient(client -> Modules.get("spawn").enabled = false);
             context.runOnClient(client -> Modules.get("light").enabled = true);
             context.waitTicks(40);
             check(context, "яркость не видна в списке эффектов", () -> dev.myclient.MyClient.hidden(
@@ -228,7 +232,7 @@ public class ClientTest implements FabricClientGameTest {
             }
             context.getInput().holdKeyFor(GLFW.GLFW_KEY_RIGHT_SHIFT, 3);
             context.waitForScreen(MenuScreen.class);
-            context.runOnClient(client -> ((MenuScreen) client.currentScreen).open(Modules.get("shaders")));
+            click(context, row(context, "shaders"), GLFW.GLFW_MOUSE_BUTTON_RIGHT);
             context.waitTicks(20);
             click(context, context.computeOnClient(client -> ((MenuScreen) client.currentScreen).graphicsCenter()),
                     GLFW.GLFW_MOUSE_BUTTON_LEFT);
@@ -265,8 +269,6 @@ public class ClientTest implements FabricClientGameTest {
                     .options.getViewDistance().getValue() == 6);
             context.getInput().holdKeyFor(GLFW.GLFW_KEY_RIGHT_SHIFT, 3);
             context.waitForScreen(MenuScreen.class);
-            click(context, context.computeOnClient(client ->
-                    ((MenuScreen) client.currentScreen).tabCenter(Module.Category.SPEED)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
             context.waitTicks(20);
             context.takeScreenshot("7h-boost");
             context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
@@ -300,7 +302,7 @@ public class ClientTest implements FabricClientGameTest {
             world.getServer().runCommand("give @p arrow 32");
             world.getServer().runCommand("item replace entity @p armor.head with iron_helmet[damage=155]");
             context.runOnClient(client -> {
-                for (String id : new String[]{"items", "compass", "death", "warn", "lowhp", "armor", "keys", "coords", "watermark"}) {
+                for (String id : new String[]{"items", "death", "warn", "armor", "keys", "coords", "watermark", "food", "marks", "potions"}) {
                     Modules.get(id).enabled = true;
                 }
             });

@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Все кнопки игры — из жидкого стекла. */
+/** Все кнопки игры — в стиле клиента. */
 @Mixin(PressableWidget.class)
 public class PressableWidgetMixin {
     @Inject(method = "drawButton", at = @At("HEAD"), cancellable = true)

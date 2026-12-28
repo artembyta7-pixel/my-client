@@ -9,6 +9,38 @@ import net.minecraft.util.Identifier;
 final class Draw {
     private Draw() {}
 
+    /** Прямоугольник с рамкой в один пиксель экрана. */
+    static void boxed(DrawContext g, float x, float y, float w, float h, float r, int fill, int edge) {
+        int s = Math.max(1, (int) MinecraftClient.getInstance().getWindow().getScaleFactor());
+        int px = Math.round(x * s), py = Math.round(y * s), pw = Math.round(w * s), ph = Math.round(h * s);
+        if (pw <= 2 || ph <= 2) return;
+        int radius = Math.max(0, Math.min(Math.round(r * s), Math.min(pw, ph) / 2));
+        g.getMatrices().pushMatrix();
+        g.getMatrices().scale(1f / s, 1f / s);
+        for (int row = 0; row < ph; row++) {
+            int inset = inset(row, ph, radius);
+            boolean outer = row == 0 || row == ph - 1;
+            if (outer) {
+                g.fill(px + inset, py + row, px + pw - inset, py + row + 1, edge);
+                continue;
+            }
+            // Рамка повторяет скругление: доходит до отступа соседней строки.
+            int next = inset(row < ph / 2 ? row - 1 : row + 1, ph, radius);
+            int side = Math.max(1, next - inset);
+            g.fill(px + inset, py + row, px + inset + side, py + row + 1, edge);
+            g.fill(px + inset + side, py + row, px + pw - inset - side, py + row + 1, fill);
+            g.fill(px + pw - inset - side, py + row, px + pw - inset, py + row + 1, edge);
+        }
+        g.getMatrices().popMatrix();
+    }
+
+    private static int inset(int row, int height, int radius) {
+        int i = Math.min(row, height - 1 - row);
+        if (i >= radius) return 0;
+        double dy = radius - i - 0.5;
+        return (int) Math.ceil(radius - Math.sqrt(radius * (double) radius - dy * dy));
+    }
+
     static void round(DrawContext g, int x, int y, int w, int h, int r, int color) {
         round(g, x, y, w, h, r, color, color);
     }

@@ -3,8 +3,6 @@
   "package": "dev.myclient.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "CameraMixin",
-    "DrawContextInvoker",
     "PressableWidgetMixin",
     "SliderWidgetMixin",
     "FireMixin",
@@ -13,8 +11,6 @@
     "StatusEffectsMixin",
     "FogRendererMixin",
     "GameRendererMixin",
-    "HeldItemRendererMixin",
-    "LivingEntityMixin",
     "ScreenMixin",
     "SkyRenderingMixin",
     "TitleScreenMixin",

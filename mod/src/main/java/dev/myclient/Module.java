@@ -6,7 +6,7 @@ import java.util.List;
 /** Одна функция клиента: переключатель и её настройки. */
 public final class Module {
     public enum Category {
-        EFFECTS("Эффекты"), PLAYER("Игрок"), WORLD("Мир"), HUD("Экран"), CAMERA("Камера"), SPEED("Оптимизация");
+        BUILD("Стройка"), PVE("PvE"), HUD("Экран"), WORLD("Мир"), CAMERA("Камера"), SPEED("FPS");
         public final String title;
         Category(String title) { this.title = title; }
     }
@@ -41,6 +41,8 @@ public final class Module {
     public final boolean singleOnly;
     public final List<Setting> settings = new ArrayList<>();
     public boolean enabled;
+    /** У такой строки нет переключателя: только настройки. */
+    public boolean settingsOnly;
 
     Module(String id, String name, String description, Category category, boolean singleOnly) {
         this.id = id; this.name = name; this.description = description;
@@ -54,6 +56,11 @@ public final class Module {
 
     Module choice(String key, String name, int value, String... options) {
         settings.add(new Setting(key, name, 0, options.length - 1, 1, value, options));
+        return this;
+    }
+
+    Module onlySettings() {
+        settingsOnly = true;
         return this;
     }
 
