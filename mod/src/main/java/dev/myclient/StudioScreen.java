@@ -38,7 +38,7 @@ public final class StudioScreen extends Screen {
     }
 
     private int left() { return (width - TOTAL_W) / 2; }
-    private int top() { return (height - TOTAL_H) / 2 + 8; }
+    private int top() { return Math.max(14, (height - TOTAL_H) / 2 - 10); }
     private int gridX() { return left() + LIST + GAP; }
     private int sideX() { return gridX() + GRID + GAP; }
 

@@ -56,10 +56,12 @@ public final class MenuScreen extends Screen {
     private int vw() { return Math.round(width / factor()); }
     private int vh() { return Math.round(height / factor()); }
     private int columnX(int i) { return (vw() - TOTAL) / 2 + i * (COL + GAP); }
-    private int viewHeight() { return vh() - TOP - HEAD - 36; }
+    /** Место внизу под хотбар, сердечки и броню игры, чтобы кнопки на них не налезали. */
+    private int hudGap() { return client.world == null ? 0 : Math.round(52 / factor()); }
+    private int viewHeight() { return vh() - TOP - HEAD - 36 - hudGap(); }
 
     /** Кнопки внизу: выключить всё, сбросить всё, студия, скопировать и вставить код. */
-    private int[] bottom(int index) { return new int[]{vw() / 2 - 242 + index * 98, vh() - 22, 92, 16}; }
+    private int[] bottom(int index) { return new int[]{vw() / 2 - 242 + index * 98, vh() - hudGap() - 20, 92, 16}; }
 
     private long askedPaste, noticeAt;
     private String notice = "";
@@ -300,7 +302,7 @@ public final class MenuScreen extends Screen {
         if (!tip.isEmpty()) lastTip = tip;
         if (tipShown > 0.05f && appear > 0.02f) {
             appear *= tipShown;
-            text(g, lastTip, (vw() - widthOf(lastTip)) / 2, vh() - 33, SOFT);
+            text(g, lastTip, (vw() - widthOf(lastTip)) / 2, bottom(0)[1] - 11, SOFT);
         }
         g.getMatrices().popMatrix();
     }
