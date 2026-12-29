@@ -263,6 +263,21 @@ public class ClientTest implements FabricClientGameTest {
                 var found = c.getResourceManager().getResource(net.minecraft.util.Identifier.ofVanilla("textures/item/diamond_sword.png"));
                 return found.isPresent() && found.get().getPackId().contains("moon-studio");
             });
+            // Готовый меч на холст и комплект брони целиком.
+            click(context, context.computeOnClient(c -> ((dev.myclient.StudioScreen) c.currentScreen).tileCenter(1)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            context.waitTicks(10);
+            context.takeScreenshot("14d-sword-design");
+            click(context, context.computeOnClient(c -> ((dev.myclient.StudioScreen) c.currentScreen).tabCenter(1)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            context.waitTicks(10);
+            click(context, context.computeOnClient(c -> ((dev.myclient.StudioScreen) c.currentScreen).tileCenter(0)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            context.waitTicks(20);
+            context.waitFor(c -> c.getOverlay() == null, 1200);
+            check(context, "комплект брони надет на тело", () -> {
+                var c = net.minecraft.client.MinecraftClient.getInstance();
+                var found = c.getResourceManager().getResource(net.minecraft.util.Identifier.ofVanilla("textures/entity/equipment/humanoid/diamond.png"));
+                return found.isPresent() && found.get().getPackId().contains("moon-studio");
+            });
+            context.takeScreenshot("14e-armor");
             context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
             context.waitForScreen(MenuScreen.class);
             context.waitTicks(10);
@@ -281,6 +296,14 @@ public class ClientTest implements FabricClientGameTest {
             world.getServer().runCommand("item replace entity @p weapon.mainhand with diamond_sword");
             context.waitTicks(20);
             context.takeScreenshot("14c-sword");
+            for (String slot : new String[]{"head helmet", "chest chestplate", "legs leggings", "feet boots"}) {
+                String[] part = slot.split(" ");
+                world.getServer().runCommand("item replace entity @p armor." + part[0] + " with diamond_" + part[1]);
+            }
+            context.runOnClient(c -> c.options.setPerspective(Perspective.THIRD_PERSON_FRONT));
+            context.waitTicks(20);
+            context.takeScreenshot("14f-armor-worn");
+            context.runOnClient(c -> c.options.setPerspective(Perspective.FIRST_PERSON));
 
             // Ромбики, свап, растяг, цвет удара.
             world.getServer().runCommand("gamemode survival @p");

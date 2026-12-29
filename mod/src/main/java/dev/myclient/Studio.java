@@ -16,6 +16,8 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.LinkedHashMap;
@@ -25,15 +27,49 @@ import java.util.zip.GZIPOutputStream;
 
 /** Свои скины предметов: хранятся как маленький набор ресурсов, который игра подхватывает на ходу. */
 public final class Studio {
-    static final int SIZE = 16;
     static final String PACK = "moon-studio";
 
-    /** Что можно перерисовать: имя картинки в игре и название. */
-    static final String[][] ITEMS = {
-            {"diamond_sword", "Алмазный меч"}, {"netherite_sword", "Незеритовый меч"}, {"iron_sword", "Железный меч"},
-            {"diamond_axe", "Алмазный топор"}, {"netherite_axe", "Незеритовый топор"},
-            {"diamond_pickaxe", "Алмазная кирка"}, {"netherite_pickaxe", "Незеритовая кирка"},
-            {"totem_of_undying", "Тотем"}, {"golden_apple", "Золотое яблоко"}, {"ender_pearl", "Жемчуг края"}};
+    /** Картинка, которую можно перерисовать: файл, название, вкладка и размер. */
+    record Item(String id, String name, int group, int w, int h) {
+        /** Путь внутри ресурсов игры. */
+        String path() {
+            if (id.endsWith("_layer")) return "textures/entity/equipment/humanoid/" + id.replace("_layer", "") + ".png";
+            if (id.endsWith("_legs")) return "textures/entity/equipment/humanoid_leggings/" + id.replace("_legs", "") + ".png";
+            return "textures/item/" + id + ".png";
+        }
+    }
+
+    static final String[] GROUPS = {"Мечи", "Броня", "Инструменты", "Разное"};
+    static final String[] MATERIALS = {"diamond", "netherite"};
+    static final Item[] ITEMS = items();
+
+    private static Item[] items() {
+        List<Item> all = new ArrayList<>();
+        String[][] swords = {{"diamond", "Алмазный"}, {"netherite", "Незеритовый"}, {"iron", "Железный"},
+                {"golden", "Золотой"}, {"stone", "Каменный"}};
+        for (String[] m : swords) all.add(new Item(m[0] + "_sword", m[1] + " меч", 0, 16, 16));
+        for (String m : MATERIALS) {
+            all.add(new Item(m + "_layer", "На теле: верх", 1, 64, 32));
+            all.add(new Item(m + "_legs", "На теле: ноги", 1, 64, 32));
+            all.add(new Item(m + "_helmet", "Значок шлема", 1, 16, 16));
+            all.add(new Item(m + "_chestplate", "Значок груди", 1, 16, 16));
+            all.add(new Item(m + "_leggings", "Значок поножей", 1, 16, 16));
+            all.add(new Item(m + "_boots", "Значок ботинок", 1, 16, 16));
+        }
+        all.add(new Item("diamond_axe", "Алмазный топор", 2, 16, 16));
+        all.add(new Item("netherite_axe", "Незеритовый топор", 2, 16, 16));
+        all.add(new Item("diamond_pickaxe", "Алмазная кирка", 2, 16, 16));
+        all.add(new Item("netherite_pickaxe", "Незеритовая кирка", 2, 16, 16));
+        all.add(new Item("totem_of_undying", "Тотем", 3, 16, 16));
+        all.add(new Item("golden_apple", "Золотое яблоко", 3, 16, 16));
+        all.add(new Item("ender_pearl", "Жемчуг края", 3, 16, 16));
+        return all.toArray(new Item[0]);
+    }
+
+    static Item item(String id) {
+        for (Item i : ITEMS) if (i.id.equals(id)) return i;
+        return null;
+    }
 
     /** Готовые раскраски: название, цвет кружка, оттенок, насыщенность, яркость. */
     record Preset(String name, int swatch, float hue, float saturation, float light) {}
@@ -44,60 +80,57 @@ public final class Studio {
             new Preset("Золото", 0xFFFFC53D, 0.12f, 0.85f, 1.1f), new Preset("Розовый", 0xFFFF6FC0, 0.91f, 0.6f, 1.1f),
             new Preset("Обсидиан", 0xFF3A3550, 0.72f, 0.3f, 0.45f), new Preset("Лёд", 0xFFCDEFFF, 0.55f, 0.18f, 1.25f)};
 
-    /** Сохранённые скины: имя предмета и 256 цветов. */
+    /** Сохранённые скины: имя картинки и её цвета. */
     private static final Map<String, int[]> SKINS = new LinkedHashMap<>();
     private static boolean loaded;
 
     private Studio() {}
 
-    private static boolean known(String item) {
-        return Arrays.stream(ITEMS).anyMatch(i -> i[0].equals(item));
-    }
-
     private static Path folder() { return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("moon-skins"); }
 
-    private static int[] read(InputStream in) throws IOException {
+    private static int[] read(InputStream in, Item item) throws IOException {
         try (in; NativeImage image = NativeImage.read(in)) {
-            int[] pixels = new int[SIZE * SIZE];
-            for (int y = 0; y < SIZE; y++) {
-                for (int x = 0; x < SIZE; x++) {
-                    pixels[y * SIZE + x] = image.getColorArgb(x * image.getWidth() / SIZE, y * image.getHeight() / SIZE);
+            int[] pixels = new int[item.w * item.h];
+            for (int y = 0; y < item.h; y++) {
+                for (int x = 0; x < item.w; x++) {
+                    pixels[y * item.w + x] = image.getColorArgb(x * image.getWidth() / item.w, y * image.getHeight() / item.h);
                 }
             }
             return pixels;
         }
     }
 
-    private static void write(int[] pixels, Path file) throws IOException {
+    private static void write(int[] pixels, Item item, Path file) throws IOException {
         Files.createDirectories(file.getParent());
-        try (NativeImage image = new NativeImage(SIZE, SIZE, true)) {
-            for (int i = 0; i < pixels.length; i++) image.setColorArgb(i % SIZE, i / SIZE, pixels[i]);
+        try (NativeImage image = new NativeImage(item.w, item.h, true)) {
+            for (int i = 0; i < pixels.length; i++) image.setColorArgb(i % item.w, i / item.w, pixels[i]);
             image.writeTo(file);
         }
     }
 
     /** Обычная картинка игры, без наших и чужих наборов. */
     static int[] original(String item) {
+        Item info = item(item);
         try {
             var source = MinecraftClient.getInstance().getDefaultResourcePack().open(ResourceType.CLIENT_RESOURCES,
-                    Identifier.ofVanilla("textures/item/" + item + ".png"));
-            return read(source.get());
+                    Identifier.ofVanilla(info.path()));
+            return read(source.get(), info);
         } catch (IOException | RuntimeException e) {
             MyClient.LOG.warn("Не прочитана картинка {}", item, e);
-            return new int[SIZE * SIZE];
+            return new int[info.w * info.h];
         }
     }
 
     private static Map<String, int[]> skins() {
         if (loaded) return SKINS;
         loaded = true;
-        for (String[] item : ITEMS) {
-            Path file = folder().resolve(item[0] + ".png");
+        for (Item item : ITEMS) {
+            Path file = folder().resolve(item.id + ".png");
             if (!Files.exists(file)) continue;
             try {
-                SKINS.put(item[0], read(Files.newInputStream(file)));
+                SKINS.put(item.id, read(Files.newInputStream(file), item));
             } catch (IOException | RuntimeException e) {
-                MyClient.LOG.warn("Скин {} не прочитан", item[0], e);
+                MyClient.LOG.warn("Скин {} не прочитан", item.id, e);
             }
         }
         return SKINS;
@@ -111,19 +144,22 @@ public final class Studio {
 
     static boolean custom(String item) { return skins().containsKey(item); }
 
-    /** Раскраска поверх обычной картинки: тени остаются, обводка и деревянная рукоять не меняются. */
-    static int[] recolor(String item, Preset p) {
-        int[] pixels = original(item);
+    /** Раскраска поверх картинки: тени остаются, обводка и деревянная рукоять не меняются. */
+    static int[] recolor(String item, int[] base, Preset p) {
+        int[] pixels = base.clone();
         boolean tool = item.endsWith("_sword") || item.endsWith("_axe") || item.endsWith("_pickaxe");
+        boolean armor = item(item).group == 1;
         float[] hsb = new float[3];
         for (int i = 0; i < pixels.length; i++) {
             int c = pixels[i];
             if ((c >>> 24) == 0) continue;
             Color.RGBtoHSB((c >> 16) & 255, (c >> 8) & 255, c & 255, hsb);
             boolean wood = tool && hsb[0] > 0.04f && hsb[0] < 0.14f && hsb[1] > 0.45f;
-            boolean outline = hsb[2] < 0.22f;
+            boolean outline = !armor && hsb[2] < 0.22f;
             if (wood || outline) continue;
-            float brightness = Math.min(1f, hsb[2] * p.light);
+            // Незеритовая броня почти чёрная: без подсветки цвет на ней не виден.
+            float value = armor ? 0.2f + hsb[2] * 0.85f : hsb[2];
+            float brightness = Math.min(1f, value * p.light);
             float saturation = hsb[2] > 0.93f ? p.saturation * 0.45f : p.saturation;
             pixels[i] = (c & 0xFF000000) | (Color.HSBtoRGB(p.hue, saturation, brightness) & 0xFFFFFF);
         }
@@ -132,15 +168,26 @@ public final class Studio {
 
     /** Надевает скин (null — вернуть обычный) и просит игру перечитать картинки. */
     static void wear(String item, int[] pixels) {
-        if (pixels == null || Arrays.equals(pixels, original(item))) skins().remove(item);
-        else skins().put(item, pixels.clone());
+        Map<String, int[]> one = new LinkedHashMap<>();
+        one.put(item, pixels);
+        wear(one);
+    }
+
+    /** Несколько картинок сразу, чтобы игра перечитывала ресурсы один раз. */
+    static void wear(Map<String, int[]> set) {
         try {
-            Path file = folder().resolve(item + ".png");
-            if (skins().containsKey(item)) write(pixels, file);
-            else Files.deleteIfExists(file);
+            for (var entry : set.entrySet()) {
+                String item = entry.getKey();
+                int[] pixels = entry.getValue();
+                if (pixels == null || Arrays.equals(pixels, original(item))) skins().remove(item);
+                else skins().put(item, pixels.clone());
+                Path file = folder().resolve(item + ".png");
+                if (skins().containsKey(item)) write(pixels, item(item), file);
+                else Files.deleteIfExists(file);
+            }
             apply();
         } catch (IOException e) {
-            MyClient.LOG.warn("Скин {} не сохранён", item, e);
+            MyClient.LOG.warn("Скин не сохранён", e);
         }
     }
 
@@ -150,10 +197,10 @@ public final class Studio {
         Files.createDirectories(pack);
         Files.writeString(pack.resolve("pack.mcmeta"),
                 "{\"pack\":{\"description\":\"Moon Visuals\",\"pack_format\":75,\"min_format\":75,\"max_format\":75}}");
-        for (String[] item : ITEMS) {
-            Path file = pack.resolve("assets/minecraft/textures/item/" + item[0] + ".png");
-            int[] skin = skins().get(item[0]);
-            if (skin != null) write(skin, file);
+        for (Item item : ITEMS) {
+            Path file = pack.resolve("assets/minecraft/" + item.path());
+            int[] skin = skins().get(item.id);
+            if (skin != null) write(skin, item, file);
             else Files.deleteIfExists(file);
         }
         var manager = client.getResourcePackManager();
@@ -186,18 +233,19 @@ public final class Studio {
         }
     }
 
-    /** Код чужой, поэтому берём из него только знакомое: настройки в своих пределах и картинки 16×16. */
+    /** Код чужой, поэтому берём из него только знакомое: настройки в своих пределах и картинки нужного размера. */
     static boolean load(String code) {
         code = code == null ? "" : code.trim();
-        if (!code.startsWith("MOON1:") || code.length() > 100_000) return false;
+        if (!code.startsWith("MOON1:") || code.length() > 300_000) return false;
         try (var zip = new GZIPInputStream(new ByteArrayInputStream(Base64.getDecoder().decode(code.substring(6))))) {
-            byte[] bytes = zip.readNBytes(300_000);
-            if (bytes.length >= 300_000) return false;
+            byte[] bytes = zip.readNBytes(900_000);
+            if (bytes.length >= 900_000) return false;
             JsonObject root = JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject();
             Map<String, int[]> textures = new LinkedHashMap<>();
             for (var entry : root.getAsJsonObject("t").entrySet()) {
                 JsonArray a = entry.getValue().getAsJsonArray();
-                if (!known(entry.getKey()) || a.size() != SIZE * SIZE) continue;
+                Item info = item(entry.getKey());
+                if (info == null || a.size() != info.w * info.h) continue;
                 int[] pixels = new int[a.size()];
                 for (int i = 0; i < pixels.length; i++) pixels[i] = a.get(i).getAsInt();
                 textures.put(entry.getKey(), pixels);
@@ -207,9 +255,9 @@ public final class Studio {
             boolean changed = !textures.isEmpty() || !skins().isEmpty();
             skins().clear();
             skins().putAll(textures);
-            for (String[] item : ITEMS) {
-                Path file = folder().resolve(item[0] + ".png");
-                if (textures.containsKey(item[0])) write(textures.get(item[0]), file);
+            for (Item item : ITEMS) {
+                Path file = folder().resolve(item.id + ".png");
+                if (textures.containsKey(item.id)) write(textures.get(item.id), item, file);
                 else Files.deleteIfExists(file);
             }
             if (changed) apply();
