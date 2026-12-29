@@ -16,7 +16,8 @@ public final class LoadingScreen {
         int w = g.getScaledWindowWidth(), h = g.getScaledWindowHeight();
         g.createNewRootLayer();
         g.fill(0, 0, w, h, color(alpha, 0x0A0D18));
-        Sky.moons(g, w, h, alpha);
+        Sky.stars(g, w, h, alpha);
+        Sky.moons(g, w, h, alpha * 0.7f);
         shown = progress < shown - 0.5f ? progress : shown + (progress - shown) * 0.1f;
 
         float unit = Math.min(3.2f, w / 110f);

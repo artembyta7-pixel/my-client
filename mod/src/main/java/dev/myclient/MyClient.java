@@ -58,6 +58,8 @@ public final class MyClient implements ClientModInitializer {
         }
         menuKeyWasDown = down;
 
+        Binds.tick(client);
+        HitColor.tick(client);
         if (client.world == null || client.player == null) {
             nightVisionAdded = false;
             Tools.forget();

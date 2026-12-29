@@ -39,6 +39,63 @@ public final class World3D {
 
     private World3D() {}
 
+    private static LivingEntity aimed;
+    private static long aimedAt;
+
+    /** Кого вы сейчас видите под прицелом. Сквозь стены и на невидимок не срабатывает. */
+    private static void aim(MinecraftClient client, ClientPlayerEntity p, float tick) {
+        double range = Modules.num("rhombs", "range");
+        Vec3d from = p.getCameraPosVec(tick), look = p.getRotationVec(tick), to = from.add(look.multiply(range));
+        HitResult wall = p.raycast(range, tick, false);
+        double best = wall.getType() == HitResult.Type.MISS ? range : wall.getPos().distanceTo(from);
+        LivingEntity found = null;
+        for (Entity e : client.world.getEntities()) {
+            if (e == p || !(e instanceof LivingEntity living) || e instanceof ArmorStandEntity || !living.isAlive()
+                    || e.isInvisible()) continue;
+            var point = e.getBoundingBox().expand(0.1).raycast(from, to);
+            if (point.isEmpty() || point.get().distanceTo(from) >= best) continue;
+            best = point.get().distanceTo(from);
+            found = living;
+        }
+        if (found != null) {
+            aimed = found;
+            aimedAt = System.currentTimeMillis();
+        }
+    }
+
+    /** Объёмные ромбы, которые кружат вокруг цели. */
+    private static void rhombs(float tick) {
+        long since = System.currentTimeMillis() - aimedAt;
+        if (aimed == null || !aimed.isAlive() || aimed.isInvisible() || since > 600) return;
+        float fade = since < 200 ? 1f : 1f - (since - 200) / 400f;
+        Vec3d pos = aimed.getLerpedPos(tick);
+        double time = System.nanoTime() / 1e9 * Modules.num("rhombs", "speed");
+        int count = (int) Modules.num("rhombs", "count");
+        double size = Modules.num("rhombs", "size"), radius = aimed.getWidth() * 0.6 + 0.45, height = aimed.getHeight();
+        for (int i = 0; i < count; i++) {
+            double angle = time * 1.4 + Math.PI * 2 * i / count;
+            double y = height * 0.5 + Math.sin(time * 1.9 + i * 2.4) * height * 0.32;
+            rhomb(around(pos, radius, angle, y), size, time * 2.2 + i, Modules.rgb("rhombs", i / (float) count), fade);
+        }
+    }
+
+    private static void rhomb(Vec3d c, double size, double turn, int rgb, float fade) {
+        Vec3d top = c.add(0, size, 0), bottom = c.add(0, -size, 0);
+        Vec3d[] side = new Vec3d[4];
+        for (int i = 0; i < 4; i++) side[i] = around(c, size * 0.6, turn + i * Math.PI / 2, 0);
+        int edge = argb(fade * 0.95f, rgb);
+        for (int i = 0; i < 4; i++) {
+            Vec3d a = side[i], b = side[(i + 1) % 4];
+            // Грани разной плотности — из-за этого ромб выглядит объёмным.
+            quad(top, a, b, b, argb(fade * (i % 2 == 0 ? 0.62f : 0.4f), rgb));
+            quad(bottom, b, a, a, argb(fade * (i % 2 == 0 ? 0.3f : 0.48f), rgb));
+            if ((edge >>> 24) <= 2) continue;
+            GizmoDrawing.line(top, a, edge, 2f);
+            GizmoDrawing.line(bottom, a, edge, 2f);
+            GizmoDrawing.line(a, b, edge, 2f);
+        }
+    }
+
     /** Добавляет тонкий полумесяц: speed — сдвиг в блоках за секунду. */
     static void moon(Vec3d at, Vec3d speed, long life, double size, int rgb) {
         if (MOONS.size() >= 400) MOONS.remove(0);
@@ -118,12 +175,17 @@ public final class World3D {
             RINGS.clear();
             TRAIL.clear();
             MOONS.clear();
+            aimed = null;
             return;
         }
         float tick = client.getRenderTickCounter().getTickProgress(false);
         try (var scope = client.worldRenderer.startDrawingGizmos()) {
             rings();
             moons(client);
+            if (Modules.on("rhombs")) {
+                aim(client, p, tick);
+                rhombs(tick);
+            }
             boolean outside = !client.options.getPerspective().isFirstPerson();
             trail(p.getLerpedPos(tick), outside);
             if (Modules.on("hat") && outside && !p.isInvisible()) hat(p, p.getLerpedPos(tick));

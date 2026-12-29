@@ -47,10 +47,9 @@ public final class TitleMenu {
         });
     }
 
-    private static final int W = 170, H = 24, GAP = 1;
+    private static final int W = 164, H = 24, GAP = 5;
 
-    /** Всё выровнено по одной левой линии. */
-    private static int left(int width) { return Math.max(24, Math.round(width * 0.09f)); }
+    private static int left(int width) { return Math.max(24, Math.round(width * 0.08f)); }
 
     private static int top(int height, int index) { return Math.round(height * 0.5f) + index * (H + GAP); }
 
@@ -62,26 +61,29 @@ public final class TitleMenu {
     private static void draw(DrawContext g, List<Item> items, int width, int height) {
         var font = MinecraftClient.getInstance().textRenderer;
         int x = left(width);
-        // Один крупный тонкий месяц справа — единственное украшение экрана.
-        float r = Math.min(height * 0.36f, width * 0.24f);
-        float breathe = (float) Math.sin(System.nanoTime() / 1e9 * 0.25) * 0.04f;
-        Draw.crescent(g, width * 0.72f, height * 0.47f, r, -0.55f + breathe, 0.13f, 0xFFDCE6FF);
+        // Большая луна справа, чуть заходит за край.
+        int size = Math.round(Math.min(height * 1.02f, width * 0.66f));
+        int drift = (int) Math.round(Math.sin(System.nanoTime() / 1e9 * 0.2) * 2);
+        Sky.moon(g, width - size + size / 7, (height - size) / 2 + drift, size, 1f);
 
-        float unit = Math.min(4f, height / 80f);
-        float y = height * 0.5f - 17 * unit;
-        Lettering.draw(g, "MOON", x, y, unit, 0xFFDCE6FF);
-        Lettering.draw(g, "VISUALS", x, y + 8.5f * unit, unit, 0xFFDCE6FF);
+        float scale = Math.min(3.6f, height / 90f);
+        g.getMatrices().pushMatrix();
+        g.getMatrices().translate(x, height * 0.5f - 24 * scale);
+        g.getMatrices().scale(scale, scale);
+        g.drawText(font, Ui.text("moon"), 0, 0, 0xFFE8EDFA, false);
+        g.drawText(font, Ui.text("visuals"), 0, 10, 0xFFE8EDFA, false);
+        g.getMatrices().popMatrix();
 
         for (Item item : items) {
             ClickableWidget w = item.widget;
             boolean hover = w.isHovered() || w.isSelected();
             int top = w.getY();
             float on = Anim.to("title." + item.label, hover ? 1f : 0f, 14f, 0f);
-            g.fill(x, top + H, x + W, top + H + 1, Draw.mix(0x26DCE6FF, 0xFF3D8BFF, on));
-            if (on > 0.05f) Draw.crescent(g, x + 5, top + H / 2f, 5f, -0.5f, 0.42f, ((int) (on * 255) << 24) | 0x3D8BFF);
+            Glass.panel(g, x, top, W, H, H / 2f, Draw.mix(0x3A2A3150, 0x80505A90, on), 1f);
+            Sky.moon(g, x + 6, top + 4, 16, 0.35f + 0.65f * on);
             g.getMatrices().pushMatrix();
-            g.getMatrices().translate(x + on * 16, 0);
-            g.drawText(font, Ui.text(item.label), 0, top + 8, hover ? 0xFFFFFFFF : 0xFF9AA5C4, false);
+            g.getMatrices().translate(x + 28 + on * 5, 0);
+            g.drawText(font, Ui.text(item.label), 0, top + 8, hover ? 0xFFFFFFFF : 0xFFBAC3E0, false);
             g.getMatrices().popMatrix();
         }
     }

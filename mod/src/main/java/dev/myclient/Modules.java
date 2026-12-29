@@ -16,7 +16,7 @@ import java.util.Map;
 
 public final class Modules {
     private static final Map<String, Module> ALL = new LinkedHashMap<>();
-    public static final String[] COLOR_NAMES = {"Белый", "Голубой", "Фиолетовый", "Зелёный", "Жёлтый", "Красный", "Розовый", "Синий", "Радуга"};
+    public static final String[] COLOR_NAMES = {"Белый", "Голубой", "Фиолетовый", "Зелёный", "Жёлтый", "Красный", "Розовый", "Синий", "Радуга", "Лунный"};
     private static final int[] COLORS = {0xFFFFFF, 0x4FD6FF, 0x9B7BFF, 0x5CF08A, 0xFFD84F, 0xFF5C6C, 0xFF8FD0, 0x3D7BFF};
 
     static {
@@ -38,7 +38,23 @@ public final class Modules {
                 .slider("volume", "Громкость, %", 10, 100, 10, 70)
                 .slider("pitch", "Высота", 0.5, 2, 0.1, 1.2));
         add(new Module("items", "Тотемы, яблоки", "И жемчуг, и стрелы", Category.PVP, false));
+        add(new Module("swap", "Свап предметов", "Клавишей во вторую руку", Category.PVP, false)
+                .choice("first", "Первый", 0, "Тотем", "Шар", "Яблоко", "Щит")
+                .choice("second", "Второй", 2, "Тотем", "Шар", "Яблоко", "Щит")
+                .bind(org.lwjgl.glfw.GLFW.GLFW_KEY_G));
+        add(new Module("hitsound", "Звук удара", "Свой звук на каждый удар", Category.PVP, false)
+                .choice("sound", "Звук", 0, "Щелчок", "Дерево", "Стекло", "Пузырь")
+                .slider("volume", "Громкость, %", 10, 100, 10, 60)
+                .slider("pitch", "Высота", 0.5, 2, 0.1, 1.4));
 
+        add(new Module("rhombs", "Ромбики у цели", "3D-ромбы вокруг того, на кого смотрите", Category.VISUAL, false)
+                .choice("color", "Цвет", 9, COLOR_NAMES)
+                .slider("count", "Количество", 3, 10, 1, 5)
+                .slider("size", "Размер", 0.06, 0.3, 0.02, 0.14)
+                .slider("speed", "Скорость", 0, 3, 0.25, 1)
+                .slider("range", "Дальность", 4, 32, 2, 16));
+        add(new Module("hitcolor", "Цвет удара", "Каким цветом краснеет тот, кого ударили", Category.VISUAL, false)
+                .choice("color", "Цвет", 9, COLOR_NAMES));
         add(new Module("ring", "Кольцо у цели", "Вокруг того, кого ударили", Category.VISUAL, false)
                 .choice("color", "Цвет", 7, COLOR_NAMES)
                 .slider("speed", "Скорость", 0.5, 3, 0.25, 1));
@@ -94,7 +110,7 @@ public final class Modules {
                 .choice("sound", "Звук", 1, "Нет", "Да"));
 
         add(new Module("theme", "Вид клиента", "Цвет, плотность, скругление", Category.HUD, false)
-                .choice("color", "Цвет", 7, COLOR_NAMES)
+                .choice("color", "Цвет", 9, COLOR_NAMES)
                 .slider("opacity", "Плотность, %", 50, 100, 5, 95)
                 .slider("radius", "Скругление", 0, 10, 1, 6)
                 .onlySettings());
@@ -109,6 +125,8 @@ public final class Modules {
         add(new Module("keys", "Клавиши", "WASD и мышь", Category.HUD, false)
                 .choice("mouse", "Кнопки мыши", 1, "Нет", "Да").choice("space", "Пробел", 1, "Нет", "Да")
                 .choice("cps", "Клики в секунду", 1, "Нет", "Да"));
+
+        add(new Module("binds", "Список включённого", "Что работает и на какой клавише", Category.HUD, false));
 
         add(new Module("sky", "Цвет неба", "Любой оттенок", Category.WORLD, false)
                 .slider("r", "Красный", 0, 255, 5, 0)
@@ -127,6 +145,8 @@ public final class Modules {
         add(new Module("zoom", "Приближение", "Держите клавишу C", Category.CAMERA, false)
                 .slider("power", "Во сколько раз", 2, 8, 0.5, 4)
                 .slider("smooth", "Плавность", 4, 30, 2, 14));
+        add(new Module("aspect", "Растяг экрана", "Как 4:3 и другие", Category.CAMERA, false)
+                .slider("ratio", "Соотношение", 1, 2.4, 0.05, 1.45));
         add(new Module("low_fire", "Низкий огонь", "Не закрывает обзор", Category.CAMERA, false)
                 .slider("down", "Опустить, %", 10, 60, 5, 30));
         add(new Module("steady", "Ровная камера", "Без покачивания и тряски", Category.CAMERA, false)
@@ -143,6 +163,8 @@ public final class Modules {
                 .slider("percent", "Частиц, %", 0, 100, 5, 30));
         add(new Module("opt_vsync", "Без лимита FPS", "Верт. синхронизация выкл.", Category.SPEED, false));
     }
+
+    private static final int GLFW_LAST = 348;
 
     private Modules() {}
 
@@ -161,6 +183,7 @@ public final class Modules {
         for (Module m : ALL.values()) {
             m.enabled = false;
             for (Module.Setting s : m.settings) s.value = s.initial;
+            m.key = m.initialKey;
         }
         Layout.SAVED.clear();
         save();
@@ -190,6 +213,7 @@ public final class Modules {
     /** Цвет из настройки функции. shift сдвигает радугу вдоль фигуры. */
     public static int rgb(String id, float shift) {
         int index = (int) num(id, "color");
+        if (index == 9) return 0x8F9CFF;
         if (index < COLORS.length) return COLORS[Math.max(0, index)];
         float hue = (System.currentTimeMillis() % 4000) / 4000f + shift;
         return java.awt.Color.HSBtoRGB(hue - (float) Math.floor(hue), 0.55f, 1f) & 0xFFFFFF;
@@ -230,6 +254,8 @@ public final class Modules {
                 for (var at : root.getAsJsonObject("originals").entrySet()) ORIGINALS.put(at.getKey(), at.getValue().getAsString());
             }
             apply(root);
+            // Настройки от прошлой версии: новый «лунный» цвет вместо прежнего синего.
+            if (!root.has("v")) get("theme").settings.get(0).set(9);
         } catch (IOException | RuntimeException e) {
             MyClient.LOG.warn("Настройки не прочитаны, используются обычные", e);
         }
@@ -241,6 +267,7 @@ public final class Modules {
             JsonElement e = root.get(m.id);
             if (e == null || !e.isJsonObject()) continue;
             JsonObject o = e.getAsJsonObject();
+            if (o.has("key")) m.key = Math.max(0, Math.min(GLFW_LAST, o.get("key").getAsInt()));
             if (o.has("enabled")) m.enabled = o.get("enabled").getAsBoolean();
             for (Module.Setting s : m.settings) if (o.has(s.key)) s.set(o.get(s.key).getAsDouble());
         }
@@ -251,20 +278,16 @@ public final class Modules {
         for (Module m : ALL.values()) {
             JsonObject o = new JsonObject();
             o.addProperty("enabled", m.enabled);
+            o.addProperty("key", m.key);
             for (Module.Setting s : m.settings) o.addProperty(s.key, s.value);
             root.add(m.id, o);
         }
+        root.addProperty("v", 2);
         return root;
     }
 
     public static void save() {
-        JsonObject root = new JsonObject();
-        for (Module m : ALL.values()) {
-            JsonObject o = new JsonObject();
-            o.addProperty("enabled", m.enabled);
-            for (Module.Setting s : m.settings) o.addProperty(s.key, s.value);
-            root.add(m.id, o);
-        }
+        JsonObject root = toJson();
         JsonObject layout = new JsonObject();
         Layout.SAVED.forEach((id, at) -> {
             var pair = new com.google.gson.JsonArray();

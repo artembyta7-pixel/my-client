@@ -17,7 +17,8 @@
     "TitleScreenMixin",
     "ParticleManagerMixin",
     "HeldItemRendererMixin",
-    "LivingEntityMixin"
+    "LivingEntityMixin",
+    "OverlayTextureAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

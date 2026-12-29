@@ -38,6 +38,16 @@ public class GameRendererMixin {
         cir.setReturnValue(fov);
     }
 
+    /** Растяг экрана: меняется только ширина картинки в мире. */
+    @Inject(method = "getBasicProjectionMatrix", at = @At("RETURN"))
+    private void myclient$aspect(float fov, CallbackInfoReturnable<org.joml.Matrix4f> cir) {
+        if (!Modules.on("aspect")) return;
+        var window = MinecraftClient.getInstance().getWindow();
+        float real = (float) window.getFramebufferWidth() / Math.max(1, window.getFramebufferHeight());
+        org.joml.Matrix4f matrix = cir.getReturnValue();
+        matrix.m00(matrix.m00() * real / (float) Modules.num("aspect", "ratio"));
+    }
+
     @Inject(method = "bobView", at = @At("HEAD"), cancellable = true)
     private void myclient$bob(MatrixStack matrices, float tickProgress, CallbackInfo ci) {
         if (Modules.on("steady") && Modules.num("steady", "bob") == 1) ci.cancel();

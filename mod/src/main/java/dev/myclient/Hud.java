@@ -65,6 +65,7 @@ final class Hud {
         boolean editing = client.currentScreen instanceof ChatScreen;
         int sw = g.getScaledWindowWidth(), sh = g.getScaledWindowHeight();
         watermark(g, client);
+        binds(g, client);
         coords(g, client);
         keys(g, client, sw, sh);
         armor(g, client, editing, sw, sh);
@@ -176,6 +177,27 @@ final class Hud {
         for (String line : lines) w = Math.max(w, width(line) + 16);
         element(g, "marks", 5, sh / 2 - 10, w, lines.size() * 12 + 7, visible, true, () -> {
             for (int i = 0; i < lines.size(); i++) text(g, lines.get(i), 8, 5 + i * 12, WHITE);
+        });
+    }
+
+    private static void binds(DrawContext g, MinecraftClient client) {
+        List<String> lines = new ArrayList<>();
+        for (Module m : Modules.all()) {
+            if (m.enabled && !m.settingsOnly && !m.id.equals("binds")) {
+                lines.add(m.key > 0 ? m.name + "  [" + Binds.name(m.key) + "]" : m.name);
+            }
+        }
+        if (lines.size() > 14) {
+            int more = lines.size() - 13;
+            lines = new ArrayList<>(lines.subList(0, 13));
+            lines.add("и ещё " + more);
+        }
+        int w = 80;
+        for (String line : lines) w = Math.max(w, width(line) + 16);
+        List<String> shown = lines;
+        element(g, "binds", g.getScaledWindowWidth() - w - 5, 5, w, 8 + Math.max(1, lines.size()) * 12,
+                Modules.on("binds"), true, () -> {
+            for (int i = 0; i < shown.size(); i++) text(g, shown.get(i), 8, 5 + i * 12, WHITE);
         });
     }
 

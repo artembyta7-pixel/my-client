@@ -27,7 +27,21 @@ final class Combat {
         // Удар по ещё не остывшей цели урона не наносит и в комбо не идёт.
         if (target.hurtTime == 0) combo++;
         hitAt = System.currentTimeMillis();
-        if (Modules.on("critsound") && crit(client.player)) playCrit(client);
+        boolean critical = Modules.on("critsound") && crit(client.player);
+        if (critical) playCrit(client);
+        else if (Modules.on("hitsound")) playHit(client);
+    }
+
+    static void playHit(MinecraftClient client) {
+        if (client.player == null) return;
+        SoundEvent sound = switch ((int) Modules.num("hitsound", "sound")) {
+            case 1 -> SoundEvents.BLOCK_NOTE_BLOCK_BASEDRUM.value();
+            case 2 -> SoundEvents.BLOCK_GLASS_HIT;
+            case 3 -> SoundEvents.ENTITY_ITEM_PICKUP;
+            default -> SoundEvents.UI_BUTTON_CLICK.value();
+        };
+        client.player.playSound(sound, (float) Modules.num("hitsound", "volume") / 100f,
+                (float) Modules.num("hitsound", "pitch"));
     }
 
     /** Крит — удар в падении с полной силой. */

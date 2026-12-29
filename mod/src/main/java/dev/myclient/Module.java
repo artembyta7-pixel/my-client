@@ -6,7 +6,7 @@ import java.util.List;
 /** Одна функция клиента: переключатель и её настройки. */
 public final class Module {
     public enum Category {
-        PVP("PvP"), VISUAL("Визуалы"), BUILD("Стройка"), PVE("PvE"), HUD("Экран"), WORLD("Мир"), CAMERA("Камера"), SPEED("FPS");
+        PVP("Бой"), VISUAL("Визуалы"), BUILD("Стройка"), PVE("PvE"), HUD("Экран"), WORLD("Мир"), CAMERA("Камера"), SPEED("Оптимизация");
         public final String title;
         Category(String title) { this.title = title; }
     }
@@ -43,6 +43,9 @@ public final class Module {
     public boolean enabled;
     /** У такой строки нет переключателя: только настройки. */
     public boolean settingsOnly;
+    /** Клавиша функции (код GLFW), 0 — не назначена. */
+    public int key;
+    int initialKey;
 
     Module(String id, String name, String description, Category category, boolean singleOnly) {
         this.id = id; this.name = name; this.description = description;
@@ -56,6 +59,11 @@ public final class Module {
 
     Module choice(String key, String name, int value, String... options) {
         settings.add(new Setting(key, name, 0, options.length - 1, 1, value, options));
+        return this;
+    }
+
+    Module bind(int code) {
+        key = initialKey = code;
         return this;
     }
 

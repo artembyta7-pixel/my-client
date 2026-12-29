@@ -113,6 +113,20 @@ public class ClientTest implements FabricClientGameTest {
             click(context, row(context, "circle"), GLFW.GLFW_MOUSE_BUTTON_RIGHT);
             click(context, row(context, "sky"), GLFW.GLFW_MOUSE_BUTTON_LEFT);
             check(context, "колонка Мир включает цвет неба", () -> Modules.get("sky").enabled);
+            // Клавиша на функцию: колёсиком по карточке, потом клавиша.
+            click(context, row(context, "sky"), GLFW.GLFW_MOUSE_BUTTON_MIDDLE);
+            context.getInput().pressKey(GLFW.GLFW_KEY_K);
+            context.waitTicks(3);
+            check(context, "клавиша назначается", () -> Modules.get("sky").key == GLFW.GLFW_KEY_K);
+            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            context.waitForScreen(null);
+            key(context, GLFW.GLFW_KEY_K);
+            check(context, "клавиша переключает функцию", () -> !Modules.get("sky").enabled);
+            key(context, GLFW.GLFW_KEY_K);
+            check(context, "клавиша включает обратно", () -> Modules.get("sky").enabled);
+            context.getInput().holdKeyFor(GLFW.GLFW_KEY_RIGHT_SHIFT, 3);
+            context.waitForScreen(MenuScreen.class);
+            context.waitTicks(20);
             context.getInput().typeChars("огонь");
             context.waitTicks(10);
             context.takeScreenshot("4-search");
@@ -267,6 +281,40 @@ public class ClientTest implements FabricClientGameTest {
             world.getServer().runCommand("item replace entity @p weapon.mainhand with diamond_sword");
             context.waitTicks(20);
             context.takeScreenshot("14c-sword");
+
+            // Ромбики, свап, растяг, цвет удара.
+            world.getServer().runCommand("gamemode survival @p");
+            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 8");
+            world.getServer().runCommand("execute at @p run summon pig ~ ~ ~5 {NoAI:1b}");
+            world.getServer().runCommand("item replace entity @p weapon.offhand with totem_of_undying");
+            world.getServer().runCommand("item replace entity @p hotbar.3 with golden_apple 3");
+            context.runOnClient(c -> {
+                for (String id : new String[]{"rhombs", "swap", "hitcolor", "binds"}) Modules.get(id).enabled = true;
+            });
+            context.waitTicks(30);
+            context.takeScreenshot("15a-rhombs");
+            key(context, GLFW.GLFW_KEY_G);
+            context.waitTicks(10);
+            check(context, "свап берёт яблоко", () -> net.minecraft.client.MinecraftClient.getInstance().player
+                    .getOffHandStack().isOf(net.minecraft.item.Items.GOLDEN_APPLE));
+            key(context, GLFW.GLFW_KEY_G);
+            context.waitTicks(10);
+            check(context, "свап возвращает тотем", () -> net.minecraft.client.MinecraftClient.getInstance().player
+                    .getOffHandStack().isOf(net.minecraft.item.Items.TOTEM_OF_UNDYING));
+            context.getInput().pressKey(options -> options.inventoryKey);
+            context.waitTicks(3);
+            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            context.waitForScreen(null);
+            context.runOnClient(c -> Modules.get("aspect").enabled = true);
+            context.waitTicks(10);
+            context.takeScreenshot("15b-aspect");
+            context.runOnClient(c -> {
+                for (Module m : Modules.all()) m.enabled = false;
+            });
+            world.getServer().runCommand("kill @e[type=!player]");
+            world.getServer().runCommand("item replace entity @p weapon.offhand with air");
+            world.getServer().runCommand("gamemode creative @p");
+            context.waitTicks(10);
 
             // Яркость не выдаёт эффект ночного зрения.
             world.getServer().runCommand("time set midnight");
