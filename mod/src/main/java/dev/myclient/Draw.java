@@ -110,8 +110,8 @@ final class Draw {
             float dy = y + 0.5f;
             if (Math.abs(dy) >= size) continue;
             float a = (float) Math.sqrt(size * size - dy * dy);
-            int from = Math.round(-a), width = Math.max(1, Math.round(thick * a / size));
-            g.fill(from, y, from + width, y + 1, color);
+            int from = Math.round(-a), span = Math.max(1, Math.round(thick * a / size));
+            g.fill(from, y, from + span, y + 1, color);
         }
         g.getMatrices().popMatrix();
     }

@@ -253,7 +253,8 @@ public final class MenuScreen extends Screen {
             int drop = Math.round((1 - appear) * 18);
             panel(g, x, TOP - drop, COL, HEAD + view + 4, radius, false);
             // Заголовок — по левому краю, справа сколько функций включено, под ним тонкая черта.
-            long count = Modules.all().stream().filter(m -> m.category == c && m.enabled && !m.settingsOnly).count();
+            int count = 0;
+            for (Module m : Modules.all()) if (m.category == c && m.enabled && !m.settingsOnly) count++;
             text(g, c.title, x + 8, TOP + 6 - drop, 0xFFDCE6FF);
             if (count > 0) text(g, String.valueOf(count), x + COL - 8 - widthOf(String.valueOf(count)), TOP + 6 - drop,
                     0xFF000000 | Modules.light());
