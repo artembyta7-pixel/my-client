@@ -195,7 +195,7 @@ final class Hud {
         int w = 80;
         for (String line : lines) w = Math.max(w, width(line) + 16);
         List<String> shown = lines;
-        element(g, "binds", g.getScaledWindowWidth() - w - 5, 5, w, 8 + Math.max(1, lines.size()) * 12,
+        element(g, "binds", g.getScaledWindowWidth() - w - 5, 32, w, 8 + Math.max(1, lines.size()) * 12,
                 Modules.on("binds"), true, () -> {
             for (int i = 0; i < shown.size(); i++) text(g, shown.get(i), 8, 5 + i * 12, WHITE);
         });

@@ -47,8 +47,8 @@ final class Glass {
             g.fill(px + inset, py + ph - 1 - i, px + inset + run, py + ph - i, bottom);
             g.fill(px + pw - inset - run, py + ph - 1 - i, px + pw - inset, py + ph - i, bottom);
         }
-        g.fill(px + previous, py, px + pw - previous, py + 1, scale(light(0), alpha));
-        g.fill(px + previous, py + ph - 1, px + pw - previous, py + ph, scale(light(1), alpha));
+        g.fill(px + radius, py, px + pw - radius, py + 1, scale(light(0), alpha));
+        g.fill(px + radius, py + ph - 1, px + pw - radius, py + ph, scale(light(1), alpha));
         g.fill(px, py + radius, px + 1, py + ph - radius, scale(0x26FFFFFF, alpha));
         g.fill(px + pw - 1, py + radius, px + pw, py + ph - radius, scale(0x26FFFFFF, alpha));
         g.getMatrices().popMatrix();

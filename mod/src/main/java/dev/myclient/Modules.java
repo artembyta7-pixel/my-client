@@ -26,7 +26,7 @@ public final class Modules {
                 .slider("gap", "Зазор", 0, 8, 1, 2)
                 .slider("thick", "Толщина", 1, 3, 1, 1)
                 .choice("dot", "Точка в центре", 1, "Нет", "Да"));
-        add(new Module("target", "Цель", "Здоровье и броня того, на кого смотрите", Category.PVP, false));
+        add(new Module("target", "Цель", "Здоровье и броня противника", Category.PVP, false));
         add(new Module("combo", "Комбо", "Сколько ударов подряд без урона", Category.PVP, false));
         add(new Module("reach", "Дальность удара", "С какого расстояния попали", Category.PVP, false));
         add(new Module("cps", "CPS", "Клики в секунду", Category.PVP, false));
