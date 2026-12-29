@@ -252,10 +252,12 @@ public final class MenuScreen extends Screen {
             int view = Math.min(viewHeight(), height(rows));
             int drop = Math.round((1 - appear) * 18);
             panel(g, x, TOP - drop, COL, HEAD + view + 4, radius, false);
-            int alpha = (int) (255 * appear) << 24;
-            screenSpace(g, () -> Draw.shade(g, x * f, (TOP - drop) * f, COL * f, HEAD * f, radius * f,
-                    alpha | Modules.deep(), alpha | Modules.light(), true, false));
-            text(g, c.title, x + (COL - widthOf(c.title)) / 2, TOP + 6 - drop, WHITE);
+            // Заголовок — по левому краю, справа сколько функций включено, под ним тонкая черта.
+            long count = Modules.all().stream().filter(m -> m.category == c && m.enabled && !m.settingsOnly).count();
+            text(g, c.title, x + 8, TOP + 6 - drop, 0xFFDCE6FF);
+            if (count > 0) text(g, String.valueOf(count), x + COL - 8 - widthOf(String.valueOf(count)), TOP + 6 - drop,
+                    0xFF000000 | Modules.light());
+            g.fill(x + 8, TOP + HEAD - drop, x + COL - 8, TOP + HEAD + 1 - drop, fade(0x30DCE6FF));
             int from = TOP + HEAD + 2 - drop;
             g.enableScissor(x, from, x + COL, from + view);
             if (rows.isEmpty()) text(g, "—", x + COL / 2 - 3, from + 4, MUTED);
@@ -309,15 +311,6 @@ public final class MenuScreen extends Screen {
 
     private String lastTip = "";
 
-    /** Рисует в координатах экрана, минуя уменьшение меню. */
-    private void screenSpace(DrawContext g, Runnable draw) {
-        var m = g.getMatrices();
-        m.pushMatrix();
-        m.identity();
-        draw.run();
-        m.popMatrix();
-    }
-
     /** Панель рисуется в пикселях экрана, поэтому координаты меню переводим сами. */
     private void panel(DrawContext g, int x, int y, int w, int h, float radius, boolean bright) {
         float f = factor();
@@ -329,35 +322,18 @@ public final class MenuScreen extends Screen {
     }
 
     private void module(DrawContext g, Module m, int x, int y, boolean over) {
-        float on = Anim.to("menu.on." + m.id, m.enabled ? 1f : 0f, 12f);
+        float on = Anim.to("menu.on." + m.id, m.enabled && !m.settingsOnly ? 1f : 0f, 12f);
         float hover = Anim.to("menu.hover." + m.id, over ? 1f : 0f, 14f);
-        float f = factor();
+        if (hover > 0.02f) g.fill(x + 3, y + 1, x + COL - 3, y + ROW - 1, fade((int) (hover * 0x16) << 24 | 0xDCE6FF));
+        // Включённая функция отмечена маленьким месяцем, а не заливкой всей строки.
         if (on > 0.02f) {
-            // Заливка выезжает слева направо.
-            int deep = fade((int) (on * 0xB0) << 24 | Modules.deep()), light = fade((int) (on * 0x28) << 24 | Modules.light());
-            int edge = fade((int) (on * 255) << 24 | Modules.light());
-            var matrix = g.getMatrices();
-            g.fill(x + 3, y + 1, x + 5, y + ROW - 1, edge);
-            int wide = Math.round((COL - 8) * (0.35f + 0.65f * on));
-            matrix.pushMatrix();
-            matrix.translate(x + 5, y + 1);
-            gradient(g, wide, ROW - 2, deep, light);
-            matrix.popMatrix();
+            Draw.crescent(g, x + 9, y + ROW / 2f, 3.6f, -0.5f, 0.45f, fade((int) (on * 255) << 24 | Modules.light()));
         }
-        if (hover > 0.02f) g.fill(x + 3, y + 1, x + COL - 3, y + ROW - 1, fade((int) (hover * 0x18) << 24 | 0xFFFFFF));
         boolean blocked = m.singleOnly && client.world != null && !client.isInSingleplayer();
-        int color = blocked ? 0xFFFF7080 : m.enabled ? WHITE : m.settingsOnly ? SOFT : MUTED;
-        int shift = Math.round(Math.max(hover, on) * 2);
-        text(g, fit(m.name, COL - 22), x + 8 + shift, y + 5, color);
+        int color = blocked ? 0xFFFF7080 : m.enabled && !m.settingsOnly ? WHITE : m.settingsOnly ? SOFT : MUTED;
+        int shift = Math.round(Math.max(on * 7, hover * 2));
+        text(g, fit(m.name, COL - 26), x + 8 + shift, y + 5, color);
         if (!m.settings.isEmpty()) text(g, m.id.equals(opened) ? "–" : "+", x + COL - 11, y + 5, MUTED);
-    }
-
-    /** Переход слева направо в координатах меню: восемнадцать узких полос. */
-    private static void gradient(DrawContext g, int w, int h, int left, int right) {
-        for (int i = 0; i < 18; i++) {
-            int a = w * i / 18, b = w * (i + 1) / 18;
-            if (b > a) g.fill(a, 0, b, h, Draw.mix(left, right, i / 17f));
-        }
     }
 
     private void setting(DrawContext g, Row r, int x, int y, double mx, int column) {

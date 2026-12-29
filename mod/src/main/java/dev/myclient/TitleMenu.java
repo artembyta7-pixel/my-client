@@ -6,11 +6,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.widget.ClickableWidget;
-import net.minecraft.text.Style;
-import net.minecraft.text.StyleSpriteSource;
 import net.minecraft.text.Text;
 import net.minecraft.text.TranslatableTextContent;
-import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,8 +15,6 @@ import java.util.List;
 /** Главное меню в стиле клиента. Кнопки игры остаются настоящими, меняются только их вид и место. */
 public final class TitleMenu {
     private record Item(ClickableWidget widget, String label) {}
-
-    private static final Style TITLE = Style.EMPTY.withFont(new StyleSpriteSource.Font(Identifier.of("myclient", "title")));
 
     private TitleMenu() {}
 
@@ -43,7 +38,7 @@ public final class TitleMenu {
                 }
                 String[] labels = {"Одиночная игра", "Сетевая игра", "Настройки", "Выйти"};
                 widget.setDimensions(W, H);
-                widget.setPosition(left(width, index), top(height));
+                widget.setPosition(left(width), top(height, index));
                 items.add(new Item(widget, labels[index]));
             }
             // Родную кнопку не рисуем, иначе её углы выглядывают из-под нашей. Нажатия работают как раньше.
@@ -52,37 +47,42 @@ public final class TitleMenu {
         });
     }
 
-    private static final int W = 108, H = 24, GAP = 4;
+    private static final int W = 170, H = 24, GAP = 1;
 
-    /** Кнопки стоят в ряд внизу по центру. */
-    private static int left(int width, int index) { return width / 2 - (4 * W + 3 * GAP) / 2 + index * (W + GAP); }
+    /** Всё выровнено по одной левой линии. */
+    private static int left(int width) { return Math.max(24, Math.round(width * 0.09f)); }
 
-    private static int top(int height) { return height - 58; }
+    private static int top(int height, int index) { return Math.round(height * 0.5f) + index * (H + GAP); }
 
-    /** Центр кнопки по её номеру слева направо — нужен проверке в игре. */
+    /** Центр кнопки по её номеру сверху вниз — нужен проверке в игре. */
     public static int[] buttonCenter(int width, int height, int index) {
-        return new int[]{left(width, index) + W / 2, top(height) + H / 2};
+        return new int[]{left(width) + W / 2, top(height, index) + H / 2};
     }
 
     private static void draw(DrawContext g, List<Item> items, int width, int height) {
         var font = MinecraftClient.getInstance().textRenderer;
-        Text name = Text.literal("MOON VISUALS").setStyle(TITLE);
-        g.getMatrices().pushMatrix();
-        g.getMatrices().translate(width / 2f - font.getWidth(name), height * 0.36f);
-        g.getMatrices().scale(2f, 2f);
-        g.drawText(font, name, 0, 0, 0xFFFFFFFF, false);
-        g.getMatrices().popMatrix();
-        Draw.shade(g, width / 2f - 30, height * 0.36f + 26, 60, 3, 1.5f, 0xFF000000 | Modules.deep(), 0xFF000000 | Modules.light(), true, true);
+        int x = left(width);
+        // Один крупный тонкий месяц справа — единственное украшение экрана.
+        float r = Math.min(height * 0.36f, width * 0.24f);
+        float breathe = (float) Math.sin(System.nanoTime() / 1e9 * 0.25) * 0.04f;
+        Draw.crescent(g, width * 0.72f, height * 0.47f, r, -0.55f + breathe, 0.13f, 0xFFDCE6FF);
+
+        float unit = Math.min(4f, height / 80f);
+        float y = height * 0.5f - 17 * unit;
+        Lettering.draw(g, "MOON", x, y, unit, 0xFFDCE6FF);
+        Lettering.draw(g, "VISUALS", x, y + 8.5f * unit, unit, 0xFFDCE6FF);
 
         for (Item item : items) {
             ClickableWidget w = item.widget;
             boolean hover = w.isHovered() || w.isSelected();
-            int x = w.getX(), y = w.getY();
-            float on = Anim.to("title." + item.label, hover ? 1f : 0f, 12f, 0f);
-            Panel.panel(g, x, y, W, H, 8, 1f);
-            if (on > 0.02f) Panel.panel(g, x, y, W, H, 8, on, true);
-            int tw = font.getWidth(Ui.text(item.label));
-            g.drawText(font, Ui.text(item.label), x + (W - tw) / 2, y + 8, hover ? 0xFFFFFFFF : 0xFFB8BDC8, false);
+            int top = w.getY();
+            float on = Anim.to("title." + item.label, hover ? 1f : 0f, 14f, 0f);
+            g.fill(x, top + H, x + W, top + H + 1, Draw.mix(0x26DCE6FF, 0xFF3D8BFF, on));
+            if (on > 0.05f) Draw.crescent(g, x + 5, top + H / 2f, 5f, -0.5f, 0.42f, ((int) (on * 255) << 24) | 0x3D8BFF);
+            g.getMatrices().pushMatrix();
+            g.getMatrices().translate(x + on * 16, 0);
+            g.drawText(font, Ui.text(item.label), 0, top + 8, hover ? 0xFFFFFFFF : 0xFF9AA5C4, false);
+            g.getMatrices().popMatrix();
         }
     }
 }

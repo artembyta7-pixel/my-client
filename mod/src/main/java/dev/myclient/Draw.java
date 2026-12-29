@@ -93,9 +93,14 @@ final class Draw {
 
     /** Тонкий полумесяц-ниточка: радиус r, повёрнут на angle радиан. Кончики сходят на нет. */
     static void crescent(DrawContext g, float cx, float cy, float r, float angle, int color) {
+        crescent(g, cx, cy, r, angle, 0.26f, color);
+    }
+
+    /** width — толщина серпа в долях радиуса. */
+    static void crescent(DrawContext g, float cx, float cy, float r, float angle, float width, int color) {
         if ((color >>> 24) <= 3) return;
         int s = Math.max(1, (int) MinecraftClient.getInstance().getWindow().getScaleFactor());
-        float size = r * s, thick = Math.max(1.6f, size * 0.26f);
+        float size = r * s, thick = Math.max(1.6f, size * width);
         g.getMatrices().pushMatrix();
         g.getMatrices().scale(1f / s, 1f / s);
         g.getMatrices().translate(cx * s, cy * s);

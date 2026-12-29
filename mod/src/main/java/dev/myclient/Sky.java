@@ -13,8 +13,8 @@ public final class Sky {
 
     public static void moons(DrawContext g, int width, int height, float alpha) {
         double time = (System.nanoTime() / 1_000_000 % 3_600_000) / 1000.0;
-        for (int i = 0; i < 42; i++) {
-            float size = 2.5f + hash(i, 1) * hash(i, 1) * 8f;
+        for (int i = 0; i < 30; i++) {
+            float size = 2f + hash(i, 1) * hash(i, 1) * 5f;
             double fall = (hash(i, 2) * (height + 40) + time * (5 + hash(i, 3) * 11)) % (height + 40) - 20;
             double sway = Math.sin(time * (0.2 + hash(i, 4) * 0.4) + i) * 6;
             float x = (float) (hash(i, 5) * width + sway);

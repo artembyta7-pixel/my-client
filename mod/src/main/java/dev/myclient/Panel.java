@@ -18,7 +18,7 @@ public final class Panel {
             int alpha = (int) (255 * a) << 24;
             Draw.shade(g, x, y, w, h, radius, alpha | Modules.deep(), alpha | Modules.light(), true, true);
         } else {
-            int body = ((int) (255 * a * (float) Modules.num("theme", "opacity") / 100f) << 24) | 0x131724;
+            int body = ((int) (255 * a * (float) Modules.num("theme", "opacity") / 100f) << 24) | 0x0C101D;
             Draw.shade(g, x, y, w, h, radius, body, body, true, true);
         }
     }
