@@ -43,7 +43,7 @@ public final class Modules {
                 .choice("color", "Цвет", 7, COLOR_NAMES)
                 .slider("speed", "Скорость", 0.5, 3, 0.25, 1));
         add(new Module("hit", "Частицы ударов", "Вспышка при ударе", Category.VISUAL, false)
-                .choice("kind", "Вид", 0, "Звёздочки", "Крит", "Сердечки")
+                .choice("kind", "Вид", 0, "Полумесяцы", "Крит", "Сердечки")
                 .slider("amount", "Количество", 4, 40, 2, 16));
         add(new Module("jump", "Круги прыжка", "Светящееся кольцо", Category.VISUAL, false)
                 .choice("color", "Цвет", 7, COLOR_NAMES)
@@ -58,9 +58,9 @@ public final class Modules {
                 .slider("size", "Ширина", 0.3, 1, 0.02, 0.62)
                 .slider("height", "Высота", 0.1, 0.8, 0.02, 0.34));
         add(new Module("air", "Частицы вокруг", "Летают вокруг вас", Category.VISUAL, false)
-                .choice("kind", "Вид", 0, "Звёздочки", "Снежинки", "Сердечки", "Огоньки")
+                .choice("kind", "Вид", 0, "Полумесяцы", "Снежинки", "Сердечки", "Огоньки")
                 .slider("amount", "Количество", 1, 10, 1, 4)
-                .choice("color", "Цвет огоньков", 7, COLOR_NAMES)
+                .choice("color", "Цвет", 7, COLOR_NAMES)
                 .slider("radius", "Радиус", 4, 24, 2, 12));
         add(new Module("swing", "Взмах меча", "Стиль и скорость взмаха", Category.VISUAL, false)
                 .choice("style", "Стиль", 1, "Обычный", "Рубящий", "Тычок", "Вращение")

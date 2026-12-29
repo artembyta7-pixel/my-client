@@ -91,6 +91,26 @@ final class Draw {
         g.getMatrices().popMatrix();
     }
 
+    /** Тонкий полумесяц-ниточка: радиус r, повёрнут на angle радиан. Кончики сходят на нет. */
+    static void crescent(DrawContext g, float cx, float cy, float r, float angle, int color) {
+        if ((color >>> 24) <= 3) return;
+        int s = Math.max(1, (int) MinecraftClient.getInstance().getWindow().getScaleFactor());
+        float size = r * s, thick = Math.max(1.6f, size * 0.26f);
+        g.getMatrices().pushMatrix();
+        g.getMatrices().scale(1f / s, 1f / s);
+        g.getMatrices().translate(cx * s, cy * s);
+        g.getMatrices().rotate(angle);
+        int rows = (int) Math.ceil(size);
+        for (int y = -rows; y < rows; y++) {
+            float dy = y + 0.5f;
+            if (Math.abs(dy) >= size) continue;
+            float a = (float) Math.sqrt(size * size - dy * dy);
+            int from = Math.round(-a), width = Math.max(1, Math.round(thick * a / size));
+            g.fill(from, y, from + width, y + 1, color);
+        }
+        g.getMatrices().popMatrix();
+    }
+
     static int mix(int a, int b, float t) {
         int result = 0;
         for (int shift = 0; shift <= 24; shift += 8) {

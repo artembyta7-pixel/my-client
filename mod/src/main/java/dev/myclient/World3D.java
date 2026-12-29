@@ -33,7 +33,46 @@ public final class World3D {
     static long hitAt;
     private static Box overlay;
 
+    private record Moon(Vec3d at, Vec3d speed, long born, long life, double size, double turn, int rgb) {}
+
+    private static final List<Moon> MOONS = new ArrayList<>();
+
     private World3D() {}
+
+    /** Добавляет тонкий полумесяц: speed — сдвиг в блоках за секунду. */
+    static void moon(Vec3d at, Vec3d speed, long life, double size, int rgb) {
+        if (MOONS.size() >= 400) MOONS.remove(0);
+        MOONS.add(new Moon(at, speed, System.currentTimeMillis(), life, size, Math.random() * Math.PI * 2, rgb));
+    }
+
+    /** Полумесяцы всегда повёрнуты лицом к камере и медленно крутятся. */
+    private static void moons(MinecraftClient client) {
+        long now = System.currentTimeMillis();
+        MOONS.removeIf(m -> now - m.born > m.life);
+        double yaw = Math.toRadians(client.gameRenderer.getCamera().getYaw());
+        double pitch = Math.toRadians(client.gameRenderer.getCamera().getPitch());
+        Vec3d right = new Vec3d(-Math.cos(yaw), 0, -Math.sin(yaw));
+        Vec3d up = new Vec3d(-Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), Math.cos(yaw) * Math.sin(pitch));
+        for (Moon m : MOONS) {
+            double age = (now - m.born) / 1000.0, t = (double) (now - m.born) / m.life;
+            float fade = (float) Math.min(1, Math.min(t * 6, (1 - t) * 2.5));
+            Vec3d c = m.at.add(m.speed.multiply(age));
+            double turn = m.turn + age * 0.9;
+            int color = argb(fade, m.rgb);
+            for (int i = 0; i < 14; i++) {
+                double a = -Math.PI / 2 + Math.PI * i / 14, b = -Math.PI / 2 + Math.PI * (i + 1) / 14;
+                quad(edge(c, right, up, m.size, turn, a, 0), edge(c, right, up, m.size, turn, b, 0),
+                        edge(c, right, up, m.size, turn, b, 0.26), edge(c, right, up, m.size, turn, a, 0.26), color);
+            }
+        }
+    }
+
+    /** Точка дуги: thick — насколько отступить внутрь, у кончиков отступ сходит на нет. */
+    private static Vec3d edge(Vec3d c, Vec3d right, Vec3d up, double r, double turn, double a, double thick) {
+        double x = -Math.cos(a) * r + thick * r * Math.cos(a), y = Math.sin(a) * r;
+        double cos = Math.cos(turn), sin = Math.sin(turn);
+        return c.add(right.multiply(x * cos - y * sin)).add(up.multiply(x * sin + y * cos));
+    }
 
     static void hit(Entity target) {
         hitAt = System.currentTimeMillis();
@@ -78,11 +117,13 @@ public final class World3D {
         if (p == null || client.world == null) {
             RINGS.clear();
             TRAIL.clear();
+            MOONS.clear();
             return;
         }
         float tick = client.getRenderTickCounter().getTickProgress(false);
         try (var scope = client.worldRenderer.startDrawingGizmos()) {
             rings();
+            moons(client);
             boolean outside = !client.options.getPerspective().isFirstPerson();
             trail(p.getLerpedPos(tick), outside);
             if (Modules.on("hat") && outside && !p.isInvisible()) hat(p, p.getLerpedPos(tick));

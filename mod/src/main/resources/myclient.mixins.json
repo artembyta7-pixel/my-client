@@ -12,6 +12,7 @@
     "FogRendererMixin",
     "GameRendererMixin",
     "ScreenMixin",
+    "SplashOverlayMixin",
     "SkyRenderingMixin",
     "TitleScreenMixin",
     "ParticleManagerMixin",

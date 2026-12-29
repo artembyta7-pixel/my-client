@@ -69,6 +69,17 @@ public class ClientTest implements FabricClientGameTest {
         context.getInput().resizeWindow(1600, 900);
         context.waitTicks(40);
         context.takeScreenshot("0-title");
+        // Экран загрузки: перечитываем ресурсы и снимаем, пока он на экране.
+        context.runOnClient(client -> client.reloadResources());
+        context.waitTicks(2);
+        try {
+            Thread.sleep(700);
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+        context.takeScreenshot("0b-loading");
+        context.waitFor(client -> client.getOverlay() == null, 1200);
+        context.waitTicks(10);
         // Настоящий клик по новой кнопке «Настройки» в главном меню.
         click(context, context.computeOnClient(client -> dev.myclient.TitleMenu.buttonCenter(
                 client.getWindow().getScaledWidth(), client.getWindow().getScaledHeight(), 2)), GLFW.GLFW_MOUSE_BUTTON_LEFT);

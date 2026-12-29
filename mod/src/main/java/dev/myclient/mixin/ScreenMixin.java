@@ -14,6 +14,7 @@ public class ScreenMixin {
     private void myclient$sky(DrawContext context, float delta, CallbackInfo ci) {
         int w = context.getScaledWindowWidth(), h = context.getScaledWindowHeight();
         context.fillGradient(0, 0, w, h, 0xFF141B33, 0xFF07090F);
+        dev.myclient.Sky.moons(context, w, h, 0.8f);
         ci.cancel();
     }
 }
