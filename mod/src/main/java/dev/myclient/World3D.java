@@ -59,7 +59,7 @@ public final class World3D {
     }
 
     /** Силуэт взлетает и рассыпается на искры. */
-    private static void kills() {
+    private static void drawKills() {
         long now = System.currentTimeMillis();
         KILLS.removeIf(k -> now - k.born > 2200);
         for (Kill k : KILLS) {
@@ -222,7 +222,7 @@ public final class World3D {
                 aim(client, p, tick);
                 tracking(tick);
             }
-            kills();
+            drawKills();
             if (Modules.on("esp")) esp(client, tick);
             if (Modules.on("overlay")) overlay(client);
             if (Modules.on("preview")) preview(client);
