@@ -17,7 +17,8 @@ final class Glass {
         shade(g, x, y, w, h, r, scale(body, alpha));
         float shine = Math.min(h * 0.45f, 22);
         for (int i = 0; i < 4; i++) {
-            shade(g, x, y, w, Math.max(r * 2, shine * (4 - i) / 4f), r, scale(0x05FFFFFF, alpha));
+            int light = scale(0x05FFFFFF, alpha);
+            Draw.shade(g, x, y, w, shine * (4 - i) / 4f, r, light, light, true, false);
         }
         rim(g, x, y, w, h, r, alpha);
     }

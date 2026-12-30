@@ -60,7 +60,7 @@ final class Hud {
     /** Три ряда инвентаря с количеством предметов. */
     private static void inventory(DrawContext g, MinecraftClient client) {
         int sw = g.getScaledWindowWidth();
-        element(g, "inventory", sw - 9 * 18 - 13, 6, 9 * 18 + 8, 3 * 18 + 8, Modules.on("inventory"), () -> {
+        element(g, "inventory", sw - 9 * 18 - 13, 34, 9 * 18 + 8, 3 * 18 + 8, Modules.on("inventory"), () -> {
             for (int i = 0; i < 27; i++) {
                 int x = 4 + (i % 9) * 18, y = 4 + (i / 9) * 18;
                 g.fill(x + 1, y + 1, x + 17, y + 17, 0x14FFFFFF);
