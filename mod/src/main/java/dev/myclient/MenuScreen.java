@@ -50,13 +50,18 @@ public final class MenuScreen extends Frame {
         throw new IllegalArgumentException(id);
     }
 
-    public int[] categoryCenter(int index) { return screen(59, 144 + index * 28); }
+    public boolean visible(String id) {
+        for (Card c : cards()) if (c.module.id.equals(id)) return c.y >= TOP - 4 && c.y + HEAD <= BOTTOM;
+        return false;
+    }
+
+    public int[] categoryCenter(int index) { return screen(59, 127 + index * 23); }
 
     @Override
     void content(DrawContext g, double mx, double my) {
         Module.Category[] all = Module.Category.values();
         for (int i = 0; i < all.length; i++) {
-            button(g, "category" + i, all[i].title, 18, 134 + i * 28, 82, 21, all[i] == category, mx, my);
+            button(g, "category" + i, all[i].title, 18, 118 + i * 23, 82, 19, all[i] == category, mx, my);
         }
         if (dragged != null) drag(mx);
 
@@ -113,7 +118,7 @@ public final class MenuScreen extends Frame {
         if (binding != null) return true;
         Module.Category[] all = Module.Category.values();
         for (int i = 0; i < all.length; i++) {
-            if (inside(mx, my, 18, 134 + i * 28, 82, 21)) {
+            if (inside(mx, my, 18, 118 + i * 23, 82, 19)) {
                 category = all[i];
                 scroll = 0;
                 return true;
@@ -124,12 +129,11 @@ public final class MenuScreen extends Frame {
             if (!inside(mx, my, c.x, c.y, CARD, c.height)) continue;
             Module m = c.module;
             if (my < c.y + HEAD) {
+                Screen catalog = m.id.equals("sword") ? new SwordScreen(this) : m.id.equals("armor") ? new ArmorScreen(this) : null;
                 if (button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) binding = m;
+                else if (catalog != null) client.setScreen(catalog);
                 else if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
-                    if (m.id.equals("sword")) client.setScreen(new SwordScreen(this));
-                    else if (!OPEN.remove(m.id)) OPEN.add(m.id);
-                } else if (m.id.equals("sword")) {
-                    client.setScreen(new SwordScreen(this));
+                    if (!OPEN.remove(m.id)) OPEN.add(m.id);
                 } else {
                     m.enabled = !m.enabled;
                     Modules.save();

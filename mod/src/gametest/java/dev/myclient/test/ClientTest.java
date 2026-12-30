@@ -44,10 +44,58 @@ public class ClientTest implements FabricClientGameTest {
         return net.minecraft.client.MinecraftClient.getInstance().player;
     }
 
+    private static void copyShaders() {
+        String from = System.getenv("MOON_SHADERS");
+        if (from == null) return;
+        try {
+            var to = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("shaderpacks");
+            java.nio.file.Files.createDirectories(to);
+            java.nio.file.Files.copy(java.nio.file.Path.of(from, "MoonBeautiful.zip"), to.resolve("MoonBeautiful.zip"),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    private static void clickCard(ClientGameTestContext context, String id) {
+        // Карточки ниже края меню сначала прокручиваются.
+        for (int i = 0; i < 12; i++) {
+            int[] p = card(context, id);
+            boolean visible = context.computeOnClient(c -> ((MenuScreen) c.currentScreen).visible(id));
+            if (visible) {
+                click(context, p, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+                return;
+            }
+            context.getInput().scroll(-2);
+            context.waitTicks(2);
+        }
+        throw new AssertionError("Не видно карточки: " + id);
+    }
+
+    private static void category(ClientGameTestContext context, int index) {
+        click(context, context.computeOnClient(c -> ((MenuScreen) c.currentScreen).categoryCenter(index)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        context.waitTicks(10);
+    }
+
+    private static boolean packed(String path) {
+        var found = net.minecraft.client.MinecraftClient.getInstance().getResourceManager()
+                .getResource(net.minecraft.util.Identifier.ofVanilla(path));
+        return found.isPresent() && found.get().getPackId().contains("moon-swords");
+    }
+
+    private static void reloaded(ClientGameTestContext context) {
+        context.waitTicks(20);
+        context.waitFor(c -> c.getOverlay() == null, 1200);
+        context.waitTicks(10);
+    }
+
     @Override
     public void runTest(ClientGameTestContext context) {
         context.getInput().resizeWindow(1600, 900);
+        copyShaders();
         context.waitTicks(40);
+        reloaded(context);
+        check(context, "стеклянный инвентарь в наборе", () -> packed("textures/gui/container/inventory.png"));
         context.takeScreenshot("0-title");
         context.waitTicks(100);
         context.takeScreenshot("0a-title-later");
@@ -82,42 +130,96 @@ public class ClientTest implements FabricClientGameTest {
             // Меню: карточки включаются настоящими кликами.
             menu(context);
             context.takeScreenshot("2-menu");
-            for (String id : new String[]{"tracking", "kill", "swap", "hitsound", "inventory", "potions", "esp"}) {
-                click(context, card(context, id), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            for (String id : new String[]{"swap", "hitsound", "inventory", "potions"}) {
+                clickCard(context, id);
                 check(context, "включается " + id, () -> Modules.get(id).enabled);
             }
-            click(context, card(context, "esp"), GLFW.GLFW_MOUSE_BUTTON_RIGHT);
-            context.waitTicks(10);
-            context.takeScreenshot("3-settings");
-            click(context, card(context, "esp"), GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+            category(context, 1);
+            for (String id : new String[]{"overlay", "preview", "targethud", "durability"}) {
+                clickCard(context, id);
+                check(context, "включается " + id, () -> Modules.get(id).enabled);
+            }
+            context.takeScreenshot("2b-pve");
+            category(context, 2);
+            context.takeScreenshot("2c-visual");
+            for (String id : new String[]{"sky", "particles", "hat", "tracking", "esp", "kill", "sparks", "rings", "trail"}) {
+                clickCard(context, id);
+                check(context, "включается " + id, () -> Modules.get(id).enabled);
+            }
 
-            // Каталог мечей: выбрать и надеть.
-            click(context, card(context, "sword"), GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+            // Мечи и броня: выбрать и надеть на алмазные.
+            clickCard(context, "sword");
             context.waitForScreen(dev.myclient.SwordScreen.class);
             context.waitTicks(10);
             click(context, context.computeOnClient(c -> ((dev.myclient.SwordScreen) c.currentScreen).shapeCenter(1)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
             click(context, context.computeOnClient(c -> ((dev.myclient.SwordScreen) c.currentScreen).cellCenter(14)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
             context.takeScreenshot("4-swords");
             click(context, context.computeOnClient(c -> ((dev.myclient.SwordScreen) c.currentScreen).wearCenter()), GLFW.GLFW_MOUSE_BUTTON_LEFT);
-            context.waitTicks(20);
-            context.waitFor(c -> c.getOverlay() == null, 1200);
-            check(context, "меч из каталога виден игре", () -> {
-                var c = net.minecraft.client.MinecraftClient.getInstance();
-                var found = c.getResourceManager().getResource(net.minecraft.util.Identifier.ofVanilla("textures/item/diamond_sword.png"));
-                return found.isPresent() && found.get().getPackId().contains("moon-swords");
-            });
+            reloaded(context);
+            check(context, "меч из каталога виден игре", () -> packed("textures/item/diamond_sword.png"));
+            check(context, "железный меч не тронут", () -> !packed("textures/item/iron_sword.png"));
             context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
             context.waitForScreen(MenuScreen.class);
-            click(context, context.computeOnClient(c -> ((MenuScreen) c.currentScreen).categoryCenter(1)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            clickCard(context, "armor");
+            context.waitForScreen(dev.myclient.ArmorScreen.class);
             context.waitTicks(10);
-            for (String id : new String[]{"overlay", "preview"}) {
-                click(context, card(context, id), GLFW.GLFW_MOUSE_BUTTON_LEFT);
-                check(context, "включается " + id, () -> Modules.get(id).enabled);
-            }
-            context.waitTicks(10);
-            context.takeScreenshot("5-pve");
+            click(context, context.computeOnClient(c -> ((dev.myclient.ArmorScreen) c.currentScreen).cellCenter(27)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            context.takeScreenshot("4b-armor");
+            click(context, context.computeOnClient(c -> ((dev.myclient.ArmorScreen) c.currentScreen).wearCenter()), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            reloaded(context);
+            check(context, "броня из набора видна игре", () -> packed("textures/entity/equipment/humanoid/diamond.png")
+                    && packed("textures/item/diamond_chestplate.png"));
+            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            context.waitForScreen(MenuScreen.class);
+            category(context, 3);
+            context.takeScreenshot("5-opt");
             context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
             context.waitForScreen(null);
+
+            // Пять небес по очереди.
+            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 90 -25");
+            context.waitTicks(40);
+            for (int sky = 0; sky < 5; sky++) {
+                int type = sky;
+                context.runOnClient(client -> Modules.get("sky").settings.get(0).set(type));
+                context.waitTicks(10);
+                context.takeScreenshot("5s-sky" + sky);
+            }
+            check(context, "своё небо рисуется", () -> dev.myclient.SkyPaint.painted > 0);
+            context.runOnClient(client -> Modules.get("sky").settings.get(0).set(0));
+            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 12");
+
+            // Шляпа, шлейф и броня — от третьего лица.
+            for (String slot : new String[]{"head diamond_helmet", "chest diamond_chestplate", "legs diamond_leggings", "feet diamond_boots"}) {
+                world.getServer().runCommand("item replace entity @p armor." + slot.replace(" ", " with "));
+            }
+            context.runOnClient(client -> client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_FRONT));
+            context.waitTicks(20);
+            context.getInput().pressKey(GLFW.GLFW_KEY_SPACE);
+            context.waitTicks(8);
+            context.takeScreenshot("5h-hat-armor");
+            context.runOnClient(client -> client.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON));
+
+            // Инвентарь и сундук в стекле.
+            context.getInput().pressKey(GLFW.GLFW_KEY_E);
+            context.waitForScreen(net.minecraft.client.gui.screen.ingame.InventoryScreen.class);
+            context.waitTicks(10);
+            context.takeScreenshot("5i-inventory");
+            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            context.waitForScreen(null);
+            world.getServer().runCommand("execute at @p run setblock ~ ~ ~2 chest");
+            world.getServer().runCommand("execute at @p run item replace block ~ ~ ~2 container.4 with golden_apple 7");
+            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 35");
+            context.waitTicks(20);
+            context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+            context.waitForScreen(net.minecraft.client.gui.screen.ingame.GenericContainerScreen.class);
+            context.waitTicks(10);
+            context.takeScreenshot("5c-chest");
+            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            context.waitForScreen(null);
+            world.getServer().runCommand("execute at @p run setblock ~ ~ ~2 air");
+            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 12");
+            context.waitTicks(10);
 
             // Player Tracking и ESP на неподвижных мобах.
             for (String mob : new String[]{"pig ^ ^ ^5", "zombie ^3 ^ ^7"}) {
@@ -135,8 +237,9 @@ public class ClientTest implements FabricClientGameTest {
             context.waitTicks(12);
             check(context, "эффект убийства", () -> dev.myclient.World3D.kills() > 0);
             context.takeScreenshot("7-kill");
-            context.waitTicks(10);
+            context.waitTicks(14);
             context.takeScreenshot("7b-kill-burst");
+            check(context, "модель убитого разлетается", () -> dev.myclient.World3D.bursts() > 0);
 
             // Auto Swap: сфера ↔ тотем, тотем лежит в самом инвентаре.
             world.getServer().runCommand("kill @e[type=!player]");
@@ -162,6 +265,39 @@ public class ClientTest implements FabricClientGameTest {
             world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 0");
             context.waitTicks(30);
             context.takeScreenshot("9-hud-sword");
+
+            // Тёмные места ночью.
+            world.getServer().runCommand("time set midnight");
+            context.runOnClient(client -> Modules.get("spawn").enabled = true);
+            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 45");
+            context.waitTicks(60);
+            check(context, "тёмные места найдены", () -> dev.myclient.World3D.darkSpots() > 0);
+            context.takeScreenshot("9b-spawn");
+            context.runOnClient(client -> Modules.get("spawn").enabled = false);
+            world.getServer().runCommand("time set noon");
+
+            // «Буст FPS» меняет настройки и возвращает их обратно.
+            int before = context.computeOnClient(client -> client.options.getViewDistance().getValue());
+            context.runOnClient(client -> Modules.get("fps").enabled = true);
+            context.waitTicks(10);
+            check(context, "буст снижает дальность", () ->
+                    net.minecraft.client.MinecraftClient.getInstance().options.getViewDistance().getValue() <= 6);
+            context.runOnClient(client -> Modules.get("fps").enabled = false);
+            context.waitTicks(10);
+            check(context, "настройки возвращаются", () ->
+                    net.minecraft.client.MinecraftClient.getInstance().options.getViewDistance().getValue() == before);
+
+            // «Графика»: шейдеры включаются, своё небо рисуется поверх их неба.
+            context.runOnClient(client -> Modules.get("graphics").enabled = true);
+            context.waitTicks(200);
+            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 30 -8");
+            context.waitTicks(60);
+            context.takeScreenshot("9c-graphics-sky");
+            context.runOnClient(client -> Modules.get("sky").enabled = false);
+            context.waitTicks(20);
+            context.takeScreenshot("9d-graphics");
+            context.runOnClient(client -> Modules.get("graphics").enabled = false);
+            context.waitTicks(100);
 
             // Обычные кнопки игры тоже из чёрного стекла.
             context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);

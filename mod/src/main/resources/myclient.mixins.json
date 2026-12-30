@@ -7,7 +7,15 @@
     "SliderWidgetMixin",
     "ScreenMixin",
     "SplashOverlayMixin",
-    "TitleScreenMixin"
+    "TitleScreenMixin",
+    "LivingEntityRendererMixin",
+    "EntityRenderManagerMixin",
+    "WorldRendererMixin",
+    "ModelCommandRendererMixin",
+    "GameRendererMixin",
+    "SkyRenderingMixin",
+    "FogRendererMixin",
+    "DrawContextMixin"
   ],
   "injectors": {
     "defaultRequire": 1

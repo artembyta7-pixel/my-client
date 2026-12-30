@@ -19,10 +19,13 @@ public final class SwordScreen extends Frame {
     private final Map<Integer, int[]> pictures = new HashMap<>();
     private int shape, page, picked;
 
+    /** Материал, для которого выбирается меч. */
+    private int material = 5;
+
     public SwordScreen(Screen parent) {
-        super("Custom Sword");
+        super("Мечи");
         this.parent = parent;
-        picked = Math.max(0, Swords.chosen);
+        picked = Math.max(0, Swords.chosen(material));
         shape = picked / Swords.PER_SHAPE;
         page = picked % Swords.PER_SHAPE / PAGE;
     }
@@ -31,6 +34,7 @@ public final class SwordScreen extends Frame {
     public int[] cellCenter(int i) { return screen(LEFT + (i % COLUMNS) * CELL + 13, TOP + (i / COLUMNS) * CELL + 13); }
     public int[] shapeCenter(int i) { return screen(LEFT + (i % 6) * 56 + 27, 14 + (i / 6) * 19 + 8); }
     public int[] wearCenter() { return screen(59, 205); }
+    public int[] materialCenter() { return screen(59, 119); }
 
     private void sword(DrawContext g, int code, float x, float y, float scale) {
         int[] p = pictures.computeIfAbsent(code, Swords::draw);
@@ -45,8 +49,9 @@ public final class SwordScreen extends Frame {
 
     @Override
     void content(DrawContext g, double mx, double my) {
+        button(g, "material", Swords.NAMES[material], 18, 110, 82, 18, false, mx, my);
         sword(g, picked, 27, 128, 4f);
-        button(g, "wear", "Надеть", 18, 196, 82, 18, picked == Swords.chosen, mx, my);
+        button(g, "wear", "Надеть", 18, 196, 82, 18, picked == Swords.chosen(material), mx, my);
         button(g, "plain", "Обычный", 18, 217, 82, 18, false, mx, my);
 
         for (int i = 0; i < Swords.SHAPES.length; i++) {
@@ -66,7 +71,7 @@ public final class SwordScreen extends Frame {
         button(g, "next", "›", LEFT + 214, 232, 24, 15, false, mx, my);
         String label = "Стр. " + (page + 1) + " из " + PAGES;
         text(g, label, LEFT + 169 - textWidth(label) / 2, 236, SOFT);
-        String hint = "Всего мечей: " + Swords.TOTAL + "  ·  колёсико листает  ·  Esc — назад";
+        String hint = "Материал — кнопка слева  ·  колёсико листает  ·  Esc — назад";
         small(g, hint, (W - textWidth(hint) * 0.75f) / 2, H + 6, SOFT);
     }
 
@@ -75,6 +80,10 @@ public final class SwordScreen extends Frame {
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
         double mx = mouseX(), my = mouseY();
+        if (inside(mx, my, 18, 110, 82, 18)) {
+            material = Math.floorMod(material + (click.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT ? -1 : 1), Swords.NAMES.length);
+            return true;
+        }
         for (int i = 0; i < Swords.SHAPES.length; i++) {
             if (inside(mx, my, LEFT + (i % 6) * 56, 14 + (i / 6) * 19, 54, 16)) {
                 shape = i;
@@ -94,11 +103,11 @@ public final class SwordScreen extends Frame {
         if (inside(mx, my, LEFT + 214, 232, 24, 15)) turn(1);
         if (inside(mx, my, 18, 196, 82, 18)) {
             Modules.get("sword").enabled = true;
-            Swords.wear(picked);
+            Swords.wear(material, picked);
         }
         if (inside(mx, my, 18, 217, 82, 18)) {
-            Modules.get("sword").enabled = false;
-            Swords.wear(-1);
+            Swords.wear(material, -1);
+            Modules.get("sword").enabled = !Swords.CHOSEN.isEmpty();
         }
         return true;
     }

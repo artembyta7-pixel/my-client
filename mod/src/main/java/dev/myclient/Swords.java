@@ -1,7 +1,6 @@
 package dev.myclient;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.texture.NativeImage;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -18,11 +17,11 @@ public final class Swords {
             "Ятаган", "Пила", "Копьё", "Широкий", "Двойной", "Клык"};
     static final int COLORS = 24, HILTS = 12, PER_SHAPE = COLORS * HILTS;
     public static final int TOTAL = 12 * PER_SHAPE;
-    private static final String PACK = "moon-swords";
     private static final String[] MATERIALS = {"wooden", "stone", "copper", "iron", "golden", "diamond", "netherite"};
 
-    /** Номер надетого меча, -1 — обычные мечи. */
-    static int chosen = -1;
+    /** Какой меч надет на каждый материал. Нет записи — обычный. */
+    static final java.util.Map<String, Integer> CHOSEN = new java.util.LinkedHashMap<>();
+    static final String[] NAMES = {"Деревянный", "Каменный", "Медный", "Железный", "Золотой", "Алмазный", "Незеритовый"};
 
     /** Свет, середина, тень клинка и камень. */
     private static int[] palette(int color, int a) {
@@ -91,37 +90,24 @@ public final class Swords {
         return out;
     }
 
-    /** Надевает меч (-1 — вернуть обычные) и просит игру перечитать картинки. */
-    static void wear(int code) {
-        chosen = code < 0 || code >= TOTAL ? -1 : code;
+    /** Надевает меч на материал (-1 — вернуть обычный) и просит игру перечитать картинки. */
+    static void wear(int material, int code) {
+        if (code < 0 || code >= TOTAL) CHOSEN.remove(MATERIALS[material]);
+        else CHOSEN.put(MATERIALS[material], code);
         Modules.save();
-        MinecraftClient client = MinecraftClient.getInstance();
-        try {
-            Path pack = client.getResourcePackDir().resolve(PACK);
-            Path items = pack.resolve("assets/minecraft/textures/item");
-            Files.createDirectories(items);
-            Files.writeString(pack.resolve("pack.mcmeta"),
-                    "{\"pack\":{\"description\":\"Moon Visuals\",\"pack_format\":75,\"min_format\":75,\"max_format\":75}}");
-            int[] pixels = chosen < 0 ? null : draw(chosen);
-            for (String material : MATERIALS) {
-                Path file = items.resolve(material + "_sword.png");
-                if (pixels == null) {
-                    Files.deleteIfExists(file);
-                    continue;
-                }
-                try (NativeImage image = new NativeImage(16, 16, true)) {
-                    for (int i = 0; i < pixels.length; i++) image.setColorArgb(i % 16, i / 16, pixels[i]);
-                    image.writeTo(file);
-                }
-            }
-            var manager = client.getResourcePackManager();
-            manager.scanPacks();
-            manager.enable("file/" + PACK);
-            if (!client.options.resourcePacks.contains("file/" + PACK)) client.options.resourcePacks.add("file/" + PACK);
-            client.options.write();
-            client.reloadResources();
-        } catch (IOException e) {
-            MyClient.LOG.warn("Меч не сохранён", e);
+        Pack.apply(MinecraftClient.getInstance());
+    }
+
+    static int chosen(int material) { return CHOSEN.getOrDefault(MATERIALS[material], -1); }
+
+    static void write(Path pack) throws IOException {
+        Path items = pack.resolve("assets/minecraft/textures/item");
+        Files.createDirectories(items);
+        for (String material : MATERIALS) {
+            Path file = items.resolve(material + "_sword.png");
+            Integer code = CHOSEN.get(material);
+            if (code == null || code < 0 || code >= TOTAL) Files.deleteIfExists(file);
+            else Pack.png(file, draw(code), 16, 16);
         }
     }
 

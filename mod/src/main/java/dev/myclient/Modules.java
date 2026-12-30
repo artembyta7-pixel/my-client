@@ -13,20 +13,10 @@ import java.nio.file.StandardCopyOption;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Все функции клиента и их настройки. Вид самого клиента один: чёрное стекло. */
+/** Все функции клиента и их настройки. Вид один: чёрное стекло и белый неон. */
 public final class Modules {
     private static final Map<String, Module> ALL = new LinkedHashMap<>();
-    /** Цвета подсветки. Последний — радужный. */
-    public static final String[] COLOR_NAMES = {"Белый", "Голубой", "Синий", "Фиолетовый", "Розовый", "Красный", "Оранжевый", "Жёлтый", "Зелёный", "Радуга"};
-    private static final int[] COLORS = {0xFFFFFF, 0x35D6FF, 0x2E6BFF, 0x9B4DFF, 0xFF4FC3, 0xFF2D46, 0xFF8A1F, 0xFFE11F, 0x21E66B};
-
     static {
-        add(new Module("tracking", "Player Tracking", "Нимб и ромбы у того, на кого навёлся", Category.PVP)
-                .choice("who", "На ком", 1, "Только игроки", "Игроки и мобы")
-                .slider("count", "Ромбов", 3, 10, 1, 5)
-                .slider("speed", "Скорость", 0, 3, 0.5, 1)
-                .slider("range", "Дальность", 4, 32, 2, 20));
-        add(new Module("kill", "Kill Effect", "Убитый взлетает и рассыпается", Category.PVP));
         add(new Module("swap", "Auto Swap", "По клавише во вторую руку", Category.PVP)
                 .choice("mode", "Пара", 1, "Тотем - Тотем", "Сфера - Тотем", "Сфера - Сфера")
                 .bind(org.lwjgl.glfw.GLFW.GLFW_KEY_G));
@@ -37,17 +27,33 @@ public final class Modules {
                 .choice("who", "По кому", 1, "Только игроки", "Игроки и мобы"));
         add(new Module("inventory", "Inventory HUD", "Инвентарь прямо на экране", Category.PVP));
         add(new Module("potions", "Potion HUD", "Зелья: значок, название, время", Category.PVP));
-        add(new Module("esp", "Player & Mob ESP", "Подсветка тех, кого видно", Category.PVP)
-                .choice("players", "Игроки", 1, "Нет", "Да")
-                .choice("playerColor", "Цвет игроков", 5, COLOR_NAMES)
-                .choice("mobs", "Мобы", 1, "Нет", "Да")
-                .choice("mobColor", "Цвет мобов", 1, COLOR_NAMES));
-        add(new Module("sword", "Custom Sword", "Каталог мечей: ПКМ", Category.PVP));
 
-        add(new Module("overlay", "Block Overlay", "Рамка блока, на который смотришь", Category.PVE)
-                .choice("color", "Цвет рамки", 0, COLOR_NAMES)
+        add(new Module("overlay", "Block Overlay", "Неоновая рамка блока", Category.PVE)
                 .slider("line", "Толщина", 1, 6, 0.5, 3));
-        add(new Module("preview", "Block Preview", "Куда и как встанет блок из руки", Category.PVE));
+        add(new Module("preview", "Block Preview", "Куда и как встанет блок", Category.PVE));
+        add(new Module("targethud", "Здоровье цели", "Имя и здоровье того, на кого смотришь", Category.PVE));
+        add(new Module("durability", "Прочность", "Броня и предмет в руке", Category.PVE));
+        add(new Module("spawn", "Тёмные места", "Где могут появиться мобы", Category.PVE)
+                .slider("radius", "Радиус", 4, 16, 1, 8));
+
+        add(new Module("sky", "Небо", "Пять своих небес", Category.VISUAL)
+                .choice("type", "Небо", 0, "Аврора", "Закат", "Звёздная ночь", "Космос", "Белая луна"));
+        add(new Module("particles", "Частицы", "Белые искры в воздухе", Category.VISUAL));
+        add(new Module("hat", "Китайская шляпа", "Белая неоновая", Category.VISUAL));
+        add(new Module("tracking", "Неоновые ромбы", "Нимб и ромбы у цели", Category.VISUAL));
+        add(new Module("esp", "ESP", "Обводка по телу, только видимых", Category.VISUAL)
+                .choice("players", "Игроки", 1, "Нет", "Да")
+                .choice("mobs", "Мобы", 1, "Нет", "Да"));
+        add(new Module("kill", "Kill Effect", "Убитый взлетает и распадается", Category.VISUAL));
+        add(new Module("sparks", "Искры удара", "Белый всплеск при ударе", Category.VISUAL));
+        add(new Module("rings", "Кольца прыжка", "Неоновый круг под ногами", Category.VISUAL));
+        add(new Module("trail", "Шлейф", "Белый след за тобой", Category.VISUAL));
+        add(new Module("sword", "Мечи", "Свой меч для каждого материала", Category.VISUAL));
+        add(new Module("armor", "Наборы брони", "Своя броня для каждого материала", Category.VISUAL));
+
+        add(new Module("fps", "Буст FPS", "Лёгкие настройки игры, потом вернёт", Category.OPT));
+        add(new Module("calm", "Спокойный экран", "Без тряски и искажений", Category.OPT));
+        add(new Module("graphics", "Графика", "Шейдеры: свет, тени, отражения", Category.OPT));
     }
 
     private Modules() {}
@@ -82,7 +88,11 @@ public final class Modules {
                             pair.size() > 2 ? pair.get(2).getAsFloat() : 1f});
                 }
             }
-            if (root.has("skin")) Swords.chosen = root.get("skin").getAsInt();
+            if (root.has("swords")) read(root.getAsJsonObject("swords"), Swords.CHOSEN);
+            if (root.has("armor")) read(root.getAsJsonObject("armor"), Armor.CHOSEN);
+            if (root.has("backup")) for (var e : root.getAsJsonObject("backup").entrySet()) {
+                Tweaks.BACKUP.put(e.getKey(), e.getValue().getAsString());
+            }
             for (Module m : ALL.values()) {
                 JsonElement e = root.get(m.id);
                 if (e == null || !e.isJsonObject()) continue;
@@ -94,6 +104,16 @@ public final class Modules {
         } catch (IOException | RuntimeException e) {
             MyClient.LOG.warn("Настройки не прочитаны, используются обычные", e);
         }
+    }
+
+    private static void read(JsonObject from, Map<String, Integer> to) {
+        for (var e : from.entrySet()) to.put(e.getKey(), e.getValue().getAsInt());
+    }
+
+    private static JsonObject write(Map<String, Integer> from) {
+        JsonObject o = new JsonObject();
+        from.forEach(o::addProperty);
+        return o;
     }
 
     public static void save() {
@@ -114,7 +134,11 @@ public final class Modules {
             layout.add(id, pair);
         });
         root.add("layout", layout);
-        root.addProperty("skin", Swords.chosen);
+        root.add("swords", write(Swords.CHOSEN));
+        root.add("armor", write(Armor.CHOSEN));
+        JsonObject backup = new JsonObject();
+        Tweaks.BACKUP.forEach(backup::addProperty);
+        root.add("backup", backup);
         try {
             Files.createDirectories(file().getParent());
             Path tmp = file().resolveSibling("moonvisuals.json.tmp");

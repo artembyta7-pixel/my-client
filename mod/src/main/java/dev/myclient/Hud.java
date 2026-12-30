@@ -55,6 +55,44 @@ final class Hud {
         boolean editing = client.currentScreen instanceof ChatScreen;
         inventory(g, client);
         potions(g, client, editing);
+        target(g, client, editing);
+        durability(g, client, editing);
+    }
+
+    private static void target(DrawContext g, MinecraftClient client, boolean editing) {
+        var aimed = World3D.aimed();
+        String name = aimed != null ? aimed.getName().getString() : "Цель";
+        float health = aimed != null ? aimed.getHealth() : 20, max = aimed != null ? Math.max(1, aimed.getMaxHealth()) : 20;
+        String hp = String.format("%.1f / %.0f", health, max);
+        int w = Math.max(100, width(name) + width(hp) + 24);
+        element(g, "target", g.getScaledWindowWidth() / 2 - w / 2, g.getScaledWindowHeight() / 2 + 18, w, 28,
+                Modules.on("targethud") && (aimed != null || editing), () -> {
+            text(g, name, 7, 6, WHITE);
+            text(g, hp, w - 7 - width(hp), 6, MUTED);
+            g.fill(7, 19, w - 7, 22, 0x40FFFFFF);
+            g.fill(7, 19, 7 + Math.round((w - 14) * Math.min(1f, health / max)), 22, WHITE);
+        });
+    }
+
+    /** Броня и предметы в руках с остатком прочности. */
+    private static void durability(DrawContext g, MinecraftClient client, boolean editing) {
+        List<ItemStack> items = new ArrayList<>();
+        for (var slot : new net.minecraft.entity.EquipmentSlot[]{net.minecraft.entity.EquipmentSlot.HEAD,
+                net.minecraft.entity.EquipmentSlot.CHEST, net.minecraft.entity.EquipmentSlot.LEGS,
+                net.minecraft.entity.EquipmentSlot.FEET, net.minecraft.entity.EquipmentSlot.MAINHAND,
+                net.minecraft.entity.EquipmentSlot.OFFHAND}) {
+            ItemStack stack = client.player.getEquippedStack(slot);
+            if (!stack.isEmpty() && stack.isDamageable()) items.add(stack);
+        }
+        element(g, "durability", g.getScaledWindowWidth() - 66, g.getScaledWindowHeight() - 150, 60,
+                Math.max(1, items.size()) * 18 + 6, Modules.on("durability") && (!items.isEmpty() || editing), () -> {
+            for (int i = 0; i < items.size(); i++) {
+                ItemStack stack = items.get(i);
+                int y = 3 + i * 18, left = stack.getMaxDamage() - stack.getDamage();
+                g.drawItem(stack, 4, y + 1);
+                text(g, Integer.toString(left), 24, y + 5, left * 8 < stack.getMaxDamage() ? 0xFFFF5A5A : WHITE);
+            }
+        });
     }
 
     /** Три ряда инвентаря с количеством предметов. */

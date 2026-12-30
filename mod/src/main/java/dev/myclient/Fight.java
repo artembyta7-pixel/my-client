@@ -21,6 +21,7 @@ final class Fight {
     static void attack(MinecraftClient client, Entity entity) {
         if (!(entity instanceof LivingEntity target) || entity instanceof ArmorStandEntity) return;
         HITS.put(target, System.currentTimeMillis());
+        if (Modules.on("sparks")) World3D.sparks(client, target);
         if (Modules.on("hitsound") && (Modules.num("hitsound", "who") == 1 || target instanceof PlayerEntity)) play(client);
     }
 
