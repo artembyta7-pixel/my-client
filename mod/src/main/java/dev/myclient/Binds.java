@@ -16,6 +16,8 @@ final class Binds {
     private Binds() {}
 
     private static final Set<String> DOWN = new HashSet<>();
+    /** Откуда брали в прошлый раз: для пары из одинаковых предметов берётся следующий. */
+    private static int last = -1;
 
     static String name(int key) {
         return InputUtil.Type.KEYSYM.createFromCode(key).getLocalizedText().getString().toUpperCase();
@@ -30,36 +32,31 @@ final class Binds {
             if (!pressed || client.currentScreen != null) continue;
             if (m.id.equals("swap")) {
                 if (m.enabled) swap(client);
-            } else if (!m.settingsOnly) {
+            } else {
                 m.enabled = !m.enabled;
                 Modules.save();
             }
         }
     }
 
-    private static Item item(int choice) {
-        return switch (choice) {
-            case 1 -> Items.PLAYER_HEAD;
-            case 2 -> Items.GOLDEN_APPLE;
-            case 3 -> Items.SHIELD;
-            default -> Items.TOTEM_OF_UNDYING;
-        };
-    }
-
-    /** Одно нажатие — одна замена предмета во второй руке, как клавиша F в инвентаре. */
+    /** Одно нажатие — одна замена предмета во второй руке. Ищет во всём инвентаре. «Сфера» — это голова. */
     private static void swap(MinecraftClient client) {
         var player = client.player;
         if (player == null || client.interactionManager == null
                 || player.currentScreenHandler != player.playerScreenHandler) return;
-        Item first = item((int) Modules.num("swap", "first")), second = item((int) Modules.num("swap", "second"));
+        int mode = (int) Modules.num("swap", "mode");
+        Item first = mode == 0 ? Items.TOTEM_OF_UNDYING : Items.PLAYER_HEAD;
+        Item second = mode == 2 ? Items.PLAYER_HEAD : Items.TOTEM_OF_UNDYING;
         Item wanted = player.getOffHandStack().isOf(first) ? second : first;
         PlayerInventory inventory = player.getInventory();
-        for (int i = 0; i < 36; i++) {
+        for (int step = 1; step <= 36; step++) {
+            int i = Math.floorMod(last + step, 36);
             ItemStack stack = inventory.getStack(i);
             if (!stack.isOf(wanted)) continue;
             // Номера слотов в окне инвентаря: пояс 36–44, остальное совпадает. 40 — вторая рука.
             client.interactionManager.clickSlot(player.playerScreenHandler.syncId, i < 9 ? 36 + i : i, 40,
                     SlotActionType.SWAP, player);
+            last = i;
             return;
         }
     }

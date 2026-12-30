@@ -11,16 +11,16 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
     // Моды на плавность: проверяются вместе с нашим, лаунчер ставит те же самые версии.
-    for (name in ['sodium', 'lithium', 'immediatelyfast', 'ferrite-core', 'iris']) {
+    for (name in ['sodium', 'lithium', 'immediatelyfast', 'ferrite-core']) {
         def key = name.replace('-', '_')
         if (project.hasProperty(key)) modRuntimeOnly "maven.modrinth:${name}:${project.property(key)}"
     }
-    runtimeOnly fileTree(dir: '../irisdeps', include: '*.jar', exclude: 'fabric-*.jar')
+    runtimeOnly fileTree(dir: '../moddeps', include: '*.jar', exclude: 'fabric-*.jar')
 
     // То, что лежит в папке mods у игрока (вложенные библиотеки игра достаёт сама).
     productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     productionRuntimeMods fabricApi.module('fabric-client-gametest-api-v1', project.fabric_api_version)
-    for (name in ['sodium', 'lithium', 'immediatelyfast', 'ferrite-core', 'iris']) {
+    for (name in ['sodium', 'lithium', 'immediatelyfast', 'ferrite-core']) {
         def key = name.replace('-', '_')
         if (project.hasProperty(key)) productionRuntimeMods "maven.modrinth:${name}:${project.property(key)}"
     }

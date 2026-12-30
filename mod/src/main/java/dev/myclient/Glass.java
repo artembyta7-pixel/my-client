@@ -3,19 +3,21 @@ package dev.myclient;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 
-/** «Жидкое стекло»: тень, полупрозрачное тело, блик сверху и светящаяся кромка. */
+/** Чёрное жидкое стекло: тень, тёмное тело, блик сверху и светящаяся кромка. Вид один, без настроек. */
 final class Glass {
+    static final int BODY = 0xD9060607;
+
     private Glass() {}
 
     static void panel(DrawContext g, float x, float y, float w, float h, float r, int body, float alpha) {
+        if (alpha <= 0.01f || w <= 0 || h <= 0) return;
         for (int i = 3; i > 0; i--) {
-            shade(g, x - i, y - i + 2, w + i * 2, h + i * 2, r + i, scale(0x16000000, alpha));
+            shade(g, x - i, y - i + 2, w + i * 2, h + i * 2, r + i, scale(0x22000000, alpha));
         }
         shade(g, x, y, w, h, r, scale(body, alpha));
-        // Мягкий блик: чем ниже, тем слабее.
-        float shine = Math.min(h * 0.45f, 26);
+        float shine = Math.min(h * 0.45f, 22);
         for (int i = 0; i < 4; i++) {
-            Draw.shade(g, x, y, w, shine * (4 - i) / 4f, r, scale(0x05FFFFFF, alpha), scale(0x05FFFFFF, alpha), true, false);
+            shade(g, x, y, w, Math.max(r * 2, shine * (4 - i) / 4f), r, scale(0x05FFFFFF, alpha));
         }
         rim(g, x, y, w, h, r, alpha);
     }
@@ -28,7 +30,7 @@ final class Glass {
         return (Math.round((color >>> 24) * Math.max(0, Math.min(1, alpha))) << 24) | (color & 0xFFFFFF);
     }
 
-    /** Кромка в один пиксель: ярче сверху и снизу, еле видна по бокам. */
+    /** Кромка в один пиксель: яркая сверху и снизу, еле видна по бокам. */
     private static void rim(DrawContext g, float x, float y, float w, float h, float r, float alpha) {
         int s = Math.max(1, (int) MinecraftClient.getInstance().getWindow().getScaleFactor());
         int px = Math.round(x * s), py = Math.round(y * s), pw = Math.round(w * s), ph = Math.round(h * s);
@@ -49,14 +51,14 @@ final class Glass {
         }
         g.fill(px + radius, py, px + pw - radius, py + 1, scale(light(0), alpha));
         g.fill(px + radius, py + ph - 1, px + pw - radius, py + ph, scale(light(1), alpha));
-        g.fill(px, py + radius, px + 1, py + ph - radius, scale(0x26FFFFFF, alpha));
-        g.fill(px + pw - 1, py + radius, px + pw, py + ph - radius, scale(0x26FFFFFF, alpha));
+        g.fill(px, py + radius, px + 1, py + ph - radius, scale(0x30FFFFFF, alpha));
+        g.fill(px + pw - 1, py + radius, px + pw, py + ph - radius, scale(0x30FFFFFF, alpha));
         g.getMatrices().popMatrix();
     }
 
     private static int light(float t) {
-        int a = t < 0.5f ? Math.round(0x78 - (0x78 - 0x24) * Math.min(1, t * 4))
-                : Math.round(0x24 + (0x4A - 0x24) * Math.max(0, (t - 0.75f) * 4));
+        int a = t < 0.5f ? Math.round(0xA0 - (0xA0 - 0x2C) * Math.min(1, t * 4))
+                : Math.round(0x2C + (0x66 - 0x2C) * Math.max(0, (t - 0.75f) * 4));
         return (a << 24) | 0xFFFFFF;
     }
 }

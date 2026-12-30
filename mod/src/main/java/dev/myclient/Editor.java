@@ -102,12 +102,12 @@ public final class Editor {
         for (Map.Entry<String, int[]> e : Layout.RECTS.entrySet()) {
             int[] box = e.getValue();
             boolean active = e.getKey().equals(dragged) || dragged == null && e.getKey().equals(under(mx, my));
-            int c = active ? Modules.accent() : 0x50FFFFFF;
+            int c = active ? 0xFFFFFFFF : 0x50FFFFFF;
             g.fill(box[0] - 1, box[1] - 2, box[0] + box[2] + 1, box[1] - 1, c);
             g.fill(box[0] - 1, box[1] + box[3] + 1, box[0] + box[2] + 1, box[1] + box[3] + 2, c);
             g.fill(box[0] - 2, box[1] - 1, box[0] - 1, box[1] + box[3] + 1, c);
             g.fill(box[0] + box[2] + 1, box[1] - 1, box[0] + box[2] + 2, box[1] + box[3] + 1, c);
-            Draw.round(g, box[0] + box[2] - 3, box[1] + box[3] - 3, 7, 7, 3, active ? Modules.accent() : 0xC0FFFFFF);
+            Draw.round(g, box[0] + box[2] - 3, box[1] + box[3] - 3, 7, 7, 3, active ? 0xFFFFFFFF : 0xC0FFFFFF);
         }
         var hint = Ui.text("Тяните мышью. Размер — колёсиком или за уголок");
         g.drawTextWithShadow(client.textRenderer, hint, (w - client.textRenderer.getWidth(hint)) / 2, h - 61, 0xFFFFFFFF);

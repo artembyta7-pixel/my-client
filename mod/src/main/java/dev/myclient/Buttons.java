@@ -12,11 +12,10 @@ public final class Buttons {
         float on = Anim.to("button." + System.identityHashCode(w), hover ? 1f : 0f, 16f, 0f);
         float alpha = w.getAlpha() * (w.active ? 1f : 0.55f);
         float x = w.getX(), y = w.getY(), bw = w.getWidth(), bh = w.getHeight();
-        Panel.panel(g, x, y, bw, bh, 6, alpha);
-        if (on > 0.02f) Panel.panel(g, x, y, bw, bh, 6, alpha * on, true);
+        Glass.panel(g, x, y, bw, bh, bh / 2f, Draw.mix(Glass.BODY, 0xE62E2F33, on), alpha);
     }
 
     public static void slider(DrawContext g, int x, int y, int w, int h, boolean handle, float alpha) {
-        Panel.panel(g, x, y, w, h, 6, alpha, handle);
+        Glass.panel(g, x, y, w, h, Math.min(w, h) / 2f, handle ? 0xFFE8E9EC : Glass.BODY, alpha);
     }
 }

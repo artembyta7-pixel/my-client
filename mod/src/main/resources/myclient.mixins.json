@@ -5,20 +5,9 @@
   "client": [
     "PressableWidgetMixin",
     "SliderWidgetMixin",
-    "FireMixin",
-    "SkyTintMixin",
-    "ClientWorldMixin",
-    "StatusEffectsMixin",
-    "FogRendererMixin",
-    "GameRendererMixin",
     "ScreenMixin",
     "SplashOverlayMixin",
-    "SkyRenderingMixin",
-    "TitleScreenMixin",
-    "ParticleManagerMixin",
-    "HeldItemRendererMixin",
-    "LivingEntityMixin",
-    "OverlayTextureAccessor"
+    "TitleScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

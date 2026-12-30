@@ -6,8 +6,12 @@ import net.minecraft.client.render.DrawStyle;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.BlockItem;
+import net.minecraft.item.ItemPlacementContext;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
@@ -16,42 +20,73 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.debug.gizmo.GizmoDrawing;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.List;
+import java.util.Random;
 
-/** Всё объёмное в мире. Скрывается за блоками, как обычные предметы. */
+/** Всё объёмное в мире. Скрывается за блоками, как обычные предметы: сквозь стены ничего не видно. */
 public final class World3D {
-    private record Ring(Vec3d at, long born) {}
-    private record Point(Vec3d at, long born) {}
+    /** Кусочек рассыпающегося силуэта: место в теле и куда он разлетится. */
+    private record Piece(Vec3d at, Vec3d away) {}
+    private record Kill(List<Piece> pieces, double size, long born) {}
 
-    private static final List<Ring> RINGS = new ArrayList<>();
-    private static final Deque<Point> TRAIL = new ArrayDeque<>();
-    private static boolean wasOnGround = true;
-    private static LivingEntity hit;
-    static long hitAt;
-    private static Box overlay;
-
-    private record Moon(Vec3d at, Vec3d speed, long born, long life, double size, double turn, int rgb) {}
-
-    private static final List<Moon> MOONS = new ArrayList<>();
-
-    private World3D() {}
-
+    private static final List<Kill> KILLS = new ArrayList<>();
+    private static final Random RANDOM = new Random();
     private static LivingEntity aimed;
     private static long aimedAt;
 
+    private World3D() {}
+
+    /** Сколько эффектов убийства сейчас на экране — нужно проверке в игре. */
+    public static int kills() { return KILLS.size(); }
+
+    static void killed(LivingEntity target) {
+        double w = Math.max(0.4, target.getWidth()), h = Math.max(0.5, target.getHeight());
+        double step = Math.max(0.12, Math.min(w, h) / 4);
+        Vec3d base = target.getEntityPos();
+        List<Piece> pieces = new ArrayList<>();
+        for (double y = step / 2; y < h && pieces.size() < 260; y += step) {
+            // Голова, туловище и ноги разной ширины — получается силуэт, а не ящик.
+            double part = y / h, half = w / 2 * (part > 0.74 ? 0.75 : part > 0.38 ? 1.0 : 0.65);
+            for (double x = -half + step / 2; x < half; x += step) {
+                for (double z = -w / 4 + step / 2; z < w / 4; z += step) {
+                    Vec3d away = new Vec3d(RANDOM.nextGaussian(), RANDOM.nextGaussian() * 0.7 + 0.4, RANDOM.nextGaussian());
+                    pieces.add(new Piece(base.add(x, y, z), away));
+                }
+            }
+        }
+        KILLS.add(new Kill(pieces, step * 0.42, System.currentTimeMillis()));
+    }
+
+    /** Силуэт взлетает и рассыпается на искры. */
+    private static void kills() {
+        long now = System.currentTimeMillis();
+        KILLS.removeIf(k -> now - k.born > 2200);
+        for (Kill k : KILLS) {
+            double t = (now - k.born) / 1000.0;
+            double rise = 2.6 * (1 - Math.pow(1 - Math.min(1, t / 1.1), 3));
+            double burst = Math.max(0, t - 0.8);
+            float fade = (float) Math.max(0, Math.min(1, (2.2 - t) / 0.9));
+            for (Piece p : k.pieces) {
+                Vec3d at = p.at.add(0, rise, 0).add(p.away.multiply(burst * 1.1)).add(0, -burst * burst * 0.9, 0);
+                double s = k.size * (burst > 0 ? Math.max(0.25, 1 - burst * 0.6) : 1);
+                GizmoDrawing.box(new Box(at.x - s, at.y - s, at.z - s, at.x + s, at.y + s, at.z + s),
+                        DrawStyle.filled(argb(fade * 0.8f, 0xF2F5FF)));
+            }
+        }
+    }
+
     /** Кого вы сейчас видите под прицелом. Сквозь стены и на невидимок не срабатывает. */
     private static void aim(MinecraftClient client, ClientPlayerEntity p, float tick) {
-        double range = Modules.num("rhombs", "range");
+        double range = Modules.num("tracking", "range");
+        boolean mobs = Modules.num("tracking", "who") == 1;
         Vec3d from = p.getCameraPosVec(tick), look = p.getRotationVec(tick), to = from.add(look.multiply(range));
         HitResult wall = p.raycast(range, tick, false);
         double best = wall.getType() == HitResult.Type.MISS ? range : wall.getPos().distanceTo(from);
         LivingEntity found = null;
         for (Entity e : client.world.getEntities()) {
             if (e == p || !(e instanceof LivingEntity living) || e instanceof ArmorStandEntity || !living.isAlive()
-                    || e.isInvisible()) continue;
+                    || e.isInvisible() || !mobs && !(e instanceof PlayerEntity)) continue;
             var point = e.getBoundingBox().expand(0.1).raycast(from, to);
             if (point.isEmpty() || point.get().distanceTo(from) >= best) continue;
             best = point.get().distanceTo(from);
@@ -63,19 +98,31 @@ public final class World3D {
         }
     }
 
-    /** Объёмные ромбы, которые кружат вокруг цели. */
-    private static void rhombs(float tick) {
+    /** Нимб над головой и объёмные ромбы, которые кружат вокруг. */
+    private static void tracking(float tick) {
         long since = System.currentTimeMillis() - aimedAt;
-        if (aimed == null || !aimed.isAlive() || aimed.isInvisible() || since > 600) return;
-        float fade = since < 200 ? 1f : 1f - (since - 200) / 400f;
+        if (aimed == null || !aimed.isAlive() || aimed.isInvisible() || since > 900) return;
+        float fade = since < 400 ? 1f : 1f - (since - 400) / 500f;
         Vec3d pos = aimed.getLerpedPos(tick);
-        double time = System.nanoTime() / 1e9 * Modules.num("rhombs", "speed");
-        int count = (int) Modules.num("rhombs", "count");
-        double size = Modules.num("rhombs", "size"), radius = aimed.getWidth() * 0.6 + 0.45, height = aimed.getHeight();
+        double time = System.nanoTime() / 1e9 * Modules.num("tracking", "speed");
+        double width = aimed.getWidth(), height = aimed.getHeight();
+
+        Vec3d halo = pos.add(0, height + 0.32 + Math.sin(time * 2) * 0.04, 0);
+        double r = Math.max(0.26, width * 0.48);
+        for (int i = 0; i < 40; i++) {
+            double a = Math.PI * 2 * i / 40, b = Math.PI * 2 * (i + 1) / 40;
+            GizmoDrawing.line(around(halo, r, a, 0), around(halo, r, b, 0), argb(fade, 0xFFFFFF), 5f);
+            quad(around(halo, r * 0.8, a, 0), around(halo, r * 0.8, b, 0), around(halo, r, b, 0), around(halo, r, a, 0),
+                    argb(fade * 0.7f, 0xF4F7FF));
+            quad(around(halo, r, a, 0), around(halo, r, b, 0), around(halo, r * 1.3, b, 0), around(halo, r * 1.3, a, 0),
+                    argb(fade * 0.2f, 0xDDE6FF));
+        }
+
+        int count = (int) Modules.num("tracking", "count");
         for (int i = 0; i < count; i++) {
             double angle = time * 1.4 + Math.PI * 2 * i / count;
             double y = height * 0.5 + Math.sin(time * 1.9 + i * 2.4) * height * 0.32;
-            rhomb(around(pos, radius, angle, y), size, time * 2.2 + i, Modules.rgb("rhombs", i / (float) count), fade);
+            rhomb(around(pos, width * 0.6 + 0.45, angle, y), 0.15, time * 2.2 + i, 0xEEF2FF, fade);
         }
     }
 
@@ -87,8 +134,8 @@ public final class World3D {
         for (int i = 0; i < 4; i++) {
             Vec3d a = side[i], b = side[(i + 1) % 4];
             // Грани разной плотности — из-за этого ромб выглядит объёмным.
-            quad(top, a, b, b, argb(fade * (i % 2 == 0 ? 0.62f : 0.4f), rgb));
-            quad(bottom, b, a, a, argb(fade * (i % 2 == 0 ? 0.3f : 0.48f), rgb));
+            quad(top, a, b, b, argb(fade * (i % 2 == 0 ? 0.62f : 0.35f), rgb));
+            quad(bottom, b, a, a, argb(fade * (i % 2 == 0 ? 0.25f : 0.46f), rgb));
             if ((edge >>> 24) <= 2) continue;
             GizmoDrawing.line(top, a, edge, 2f);
             GizmoDrawing.line(bottom, a, edge, 2f);
@@ -96,57 +143,54 @@ public final class World3D {
         }
     }
 
-    /** Добавляет тонкий полумесяц: speed — сдвиг в блоках за секунду. */
-    static void moon(Vec3d at, Vec3d speed, long life, double size, int rgb) {
-        if (MOONS.size() >= 400) MOONS.remove(0);
-        MOONS.add(new Moon(at, speed, System.currentTimeMillis(), life, size, Math.random() * Math.PI * 2, rgb));
+    /** Подсветка игроков и мобов, которых и так видно. */
+    private static void esp(MinecraftClient client, float tick) {
+        boolean players = Modules.num("esp", "players") == 1, mobs = Modules.num("esp", "mobs") == 1;
+        int index = 0;
+        for (Entity e : client.world.getEntities()) {
+            if (e == client.player || !(e instanceof LivingEntity living) || !living.isAlive() || e.isInvisible()) continue;
+            boolean player = e instanceof PlayerEntity;
+            if (player ? !players : !mobs || !(e instanceof MobEntity)) continue;
+            if (e.distanceTo(client.player) > 64 || !client.player.canSee(e)) continue;
+            int rgb = Modules.color((int) Modules.num("esp", player ? "playerColor" : "mobColor"), index++ * 0.13f);
+            Vec3d at = e.getLerpedPos(tick);
+            double half = e.getWidth() / 2 + 0.05;
+            Box box = new Box(at.x - half, at.y, at.z - half, at.x + half, at.y + e.getHeight() + 0.05, at.z + half);
+            GizmoDrawing.box(box, DrawStyle.filledAndStroked(argb(1f, rgb), 2.5f, argb(0.16f, rgb)));
+        }
     }
 
-    /** Полумесяцы всегда повёрнуты лицом к камере и медленно крутятся. */
-    private static void moons(MinecraftClient client) {
-        long now = System.currentTimeMillis();
-        MOONS.removeIf(m -> now - m.born > m.life);
-        double yaw = Math.toRadians(client.gameRenderer.getCamera().getYaw());
-        double pitch = Math.toRadians(client.gameRenderer.getCamera().getPitch());
-        Vec3d right = new Vec3d(-Math.cos(yaw), 0, -Math.sin(yaw));
-        Vec3d up = new Vec3d(-Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), Math.cos(yaw) * Math.sin(pitch));
-        for (Moon m : MOONS) {
-            double age = (now - m.born) / 1000.0, t = (double) (now - m.born) / m.life;
-            float fade = (float) Math.min(1, Math.min(t * 6, (1 - t) * 2.5));
-            Vec3d c = m.at.add(m.speed.multiply(age));
-            double turn = m.turn + age * 0.9;
-            int color = argb(fade, m.rgb);
-            for (int i = 0; i < 14; i++) {
-                double a = -Math.PI / 2 + Math.PI * i / 14, b = -Math.PI / 2 + Math.PI * (i + 1) / 14;
-                quad(edge(c, right, up, m.size, turn, a, 0), edge(c, right, up, m.size, turn, b, 0),
-                        edge(c, right, up, m.size, turn, b, 0.26), edge(c, right, up, m.size, turn, a, 0.26), color);
+    private static void overlay(MinecraftClient client) {
+        if (!(client.crosshairTarget instanceof BlockHitResult result) || result.getType() != HitResult.Type.BLOCK) return;
+        BlockPos pos = result.getBlockPos();
+        VoxelShape shape = client.world.getBlockState(pos).getOutlineShape(client.world, pos);
+        if (shape.isEmpty()) return;
+        int rgb = Modules.color((int) Modules.num("overlay", "color"), 0);
+        float line = (float) Modules.num("overlay", "line");
+        Box box = shape.getBoundingBox().offset(pos).expand(0.004);
+        GizmoDrawing.box(box, DrawStyle.filledAndStroked(argb(1f, rgb), line, argb(0.08f, rgb)));
+    }
+
+    /** Полупрозрачная форма блока из руки там, куда он встанет: ступеньки и плиты — своей формой. */
+    private static void preview(MinecraftClient client) {
+        if (!(client.crosshairTarget instanceof BlockHitResult result) || result.getType() != HitResult.Type.BLOCK) return;
+        for (Hand hand : Hand.values()) {
+            ItemStack stack = client.player.getStackInHand(hand);
+            if (!(stack.getItem() instanceof BlockItem item)) continue;
+            ItemPlacementContext context = new ItemPlacementContext(client.player, hand, stack, result);
+            if (!context.canPlace()) return;
+            var state = item.getBlock().getPlacementState(context);
+            if (state == null) return;
+            BlockPos at = context.getBlockPos();
+            VoxelShape shape = state.getOutlineShape(client.world, at);
+            if (shape.isEmpty()) return;
+            int tint = 0xFF000000 | state.getMapColor(client.world, at).color;
+            for (Box part : shape.getBoundingBoxes()) {
+                GizmoDrawing.box(part.offset(at).contract(0.004),
+                        DrawStyle.filledAndStroked(0xE6FFFFFF, 1.6f, (tint & 0xFFFFFF) | 0x80000000));
             }
+            return;
         }
-    }
-
-    /** Точка дуги: thick — насколько отступить внутрь, у кончиков отступ сходит на нет. */
-    private static Vec3d edge(Vec3d c, Vec3d right, Vec3d up, double r, double turn, double a, double thick) {
-        double x = -Math.cos(a) * r + thick * r * Math.cos(a), y = Math.sin(a) * r;
-        double cos = Math.cos(turn), sin = Math.sin(turn);
-        return c.add(right.multiply(x * cos - y * sin)).add(up.multiply(x * sin + y * cos));
-    }
-
-    static void hit(Entity target) {
-        hitAt = System.currentTimeMillis();
-        if (target instanceof LivingEntity living) hit = living;
-    }
-
-    /** Кого ударили за последние три секунды. */
-    static LivingEntity hitTarget() {
-        if (hit == null || !hit.isAlive() || System.currentTimeMillis() - hitAt > 3000) return null;
-        return hit;
-    }
-
-    static void tick(ClientPlayerEntity p) {
-        if (Modules.on("jump") && wasOnGround && !p.isOnGround() && p.getVelocity().y > 0) {
-            RINGS.add(new Ring(new Vec3d(p.getX(), Math.floor(p.getY() * 16) / 16 + 0.03, p.getZ()), System.currentTimeMillis()));
-        }
-        wasOnGround = p.isOnGround();
     }
 
     private static Vec3d around(Vec3d c, double radius, double angle, double dy) {
@@ -164,199 +208,24 @@ public final class World3D {
         GizmoDrawing.quad(d, c, b, a, DrawStyle.filled(color));
     }
 
-    private static void box(Box box, int rgb, float line, float fill) {
-        GizmoDrawing.box(box, DrawStyle.filledAndStroked(argb(1f, rgb), line, argb(fill, rgb)));
-    }
-
     static void draw() {
         MinecraftClient client = MinecraftClient.getInstance();
         ClientPlayerEntity p = client.player;
         if (p == null || client.world == null) {
-            RINGS.clear();
-            TRAIL.clear();
-            MOONS.clear();
+            KILLS.clear();
             aimed = null;
             return;
         }
         float tick = client.getRenderTickCounter().getTickProgress(false);
         try (var scope = client.worldRenderer.startDrawingGizmos()) {
-            rings();
-            moons(client);
-            if (Modules.on("rhombs")) {
+            if (Modules.on("tracking")) {
                 aim(client, p, tick);
-                rhombs(tick);
+                tracking(tick);
             }
-            boolean outside = !client.options.getPerspective().isFirstPerson();
-            trail(p.getLerpedPos(tick), outside);
-            if (Modules.on("hat") && outside && !p.isInvisible()) hat(p, p.getLerpedPos(tick));
-            if (Modules.on("ring") && hitTarget() != null) targetRing(hitTarget(), hitTarget().getLerpedPos(tick));
-            if (Modules.on("block")) block(client);
-            if (Modules.on("ruler")) ruler(client);
-            if (Modules.on("circle") && Tools.center != null) {
-                int rgb = Modules.rgb("circle");
-                for (BlockPos at : Tools.shape()) box(new Box(Tools.center.add(at)).contract(0.02), rgb, 1.5f, 0.12f);
-                box(new Box(Tools.center).contract(0.3), rgb, 2f, 0.5f);
-            }
-            if (Modules.on("spawn")) {
-                for (BlockPos at : Tools.DARK) {
-                    Vec3d o = new Vec3d(at.getX(), at.getY() + 0.02, at.getZ());
-                    GizmoDrawing.line(o.add(0.2, 0, 0.2), o.add(0.8, 0, 0.8), 0xFFFF4655, 2.5f);
-                    GizmoDrawing.line(o.add(0.8, 0, 0.2), o.add(0.2, 0, 0.8), 0xFFFF4655, 2.5f);
-                }
-            }
-            if (Modules.on("marks") && Modules.num("marks", "beam") == 1) {
-                int rgb = Modules.rgb("marks");
-                for (BlockPos at : Tools.here(client)) {
-                    Vec3d o = Vec3d.ofBottomCenter(at);
-                    quad(o.add(-0.12, 0, 0), o.add(0.12, 0, 0), o.add(0.12, 48, 0), o.add(-0.12, 48, 0), argb(0.45f, rgb));
-                    quad(o.add(0, 0, -0.12), o.add(0, 0, 0.12), o.add(0, 48, 0.12), o.add(0, 48, -0.12), argb(0.45f, rgb));
-                }
-            }
-            if (Modules.on("mobhp")) health(client);
+            kills();
+            if (Modules.on("esp")) esp(client, tick);
+            if (Modules.on("overlay")) overlay(client);
+            if (Modules.on("preview")) preview(client);
         }
-    }
-
-    /** Полоски только над мобами, которых и так видно. Над игроками не рисуются. */
-    private static void health(MinecraftClient client) {
-        float tick = client.getRenderTickCounter().getTickProgress(false);
-        double range = Modules.num("mobhp", "range");
-        double yaw = Math.toRadians(client.gameRenderer.getCamera().getYaw());
-        Vec3d right = new Vec3d(-Math.cos(yaw), 0, -Math.sin(yaw));
-        Vec3d near = new Vec3d(Math.sin(yaw), 0, -Math.cos(yaw)).multiply(0.01);
-        for (Entity e : client.world.getEntities()) {
-            if (!(e instanceof LivingEntity mob) || e instanceof PlayerEntity || e instanceof ArmorStandEntity) continue;
-            if (!mob.isAlive() || mob.isInvisible() || mob.distanceTo(client.player) > range || !client.player.canSee(mob)) continue;
-            float share = Math.max(0f, Math.min(1f, mob.getHealth() / mob.getMaxHealth()));
-            Vec3d middle = mob.getLerpedPos(tick).add(0, mob.getHeight() + 0.35, 0);
-            Vec3d left = middle.subtract(right.multiply(0.5)), up = new Vec3d(0, 0.11, 0);
-            Vec3d end = left.add(right);
-            quad(left, end, end.add(up), left.add(up), 0xC0101216);
-            Vec3d a = left.add(near).add(0, 0.015, 0), b = a.add(right.multiply(Math.max(0.02, share)));
-            int color = share > 0.5f ? 0xFF4ADE80 : share > 0.25f ? 0xFFFFC94D : 0xFFFF4655;
-            quad(a, b, b.add(0, 0.08, 0), a.add(0, 0.08, 0), color);
-        }
-    }
-
-    private static void ruler(MinecraftClient client) {
-        if (Tools.from == null) return;
-        int rgb = Modules.rgb("ruler");
-        BlockPos end = Tools.to != null ? Tools.to : Tools.looked(client);
-        box(new Box(Tools.from).expand(0.004), rgb, 2.5f, 0.25f);
-        if (end == null) return;
-        box(Box.enclosing(Tools.from, end).expand(0.006), rgb, 2.5f, 0.08f);
-        if (Tools.to != null) box(new Box(end).expand(0.004), rgb, 2.5f, 0.25f);
-    }
-
-    private static void rings() {
-        long now = System.currentTimeMillis();
-        float life = (float) Modules.num("jump", "time");
-        RINGS.removeIf(r -> now - r.born > life || !Modules.on("jump"));
-        for (Ring r : RINGS) {
-            float t = (now - r.born) / life;
-            double radius = Modules.num("jump", "size") * (1 - Math.pow(1 - t, 3));
-            float fade = 1 - t;
-            for (int i = 0; i < 64; i++) {
-                double a = Math.PI * 2 * i / 64, b = Math.PI * 2 * (i + 1) / 64;
-                int rgb = Modules.rgb("jump", i / 64f);
-                GizmoDrawing.line(around(r.at, radius, a, 0), around(r.at, radius, b, 0), argb(fade, rgb), 3f);
-                // Несколько колец с растущей яркостью дают мягкое свечение внутрь.
-                for (int band = 0; band < 6; band++) {
-                    double outer = radius * (1 - band * 0.06), inner = radius * (1 - (band + 1) * 0.06);
-                    quad(around(r.at, outer, a, 0), around(r.at, outer, b, 0), around(r.at, inner, b, 0),
-                            around(r.at, inner, a, 0), argb(fade * (0.85f - band * 0.14f), rgb));
-                }
-            }
-        }
-    }
-
-    private static void trail(Vec3d pos, boolean outside) {
-        long now = System.currentTimeMillis();
-        if (!Modules.on("trail") || !outside) {
-            TRAIL.clear();
-            return;
-        }
-        if (TRAIL.isEmpty() || TRAIL.peekLast().at.squaredDistanceTo(pos) > 0.004) TRAIL.addLast(new Point(pos, now));
-        while (!TRAIL.isEmpty() && now - TRAIL.peekFirst().born > Modules.num("trail", "time")) TRAIL.removeFirst();
-        Point previous = null;
-        int i = 0;
-        for (Point point : TRAIL) {
-            if (previous != null && previous.at.squaredDistanceTo(point.at) < 9) {
-                float fade = 1 - (float) ((now - point.born) / Modules.num("trail", "time"));
-                double top = Modules.num("trail", "height");
-                int rgb = Modules.rgb("trail", i / 40f);
-                quad(previous.at.add(0, 0.15, 0), point.at.add(0, 0.15, 0), point.at.add(0, top, 0),
-                        previous.at.add(0, top, 0), argb(fade * 0.45f, rgb));
-                GizmoDrawing.line(previous.at.add(0, top, 0), point.at.add(0, top, 0), argb(fade, rgb), 2f);
-                // Плоская лента под ногами: стоящую сзади камера видит только с ребра.
-                Vec3d step = point.at.subtract(previous.at);
-                double length = Math.hypot(step.x, step.z);
-                if (length > 1e-4) {
-                    Vec3d side = new Vec3d(-step.z / length * 0.22 * fade, 0, step.x / length * 0.22 * fade);
-                    quad(previous.at.add(side).add(0, 0.06, 0), point.at.add(side).add(0, 0.06, 0),
-                            point.at.subtract(side).add(0, 0.06, 0), previous.at.subtract(side).add(0, 0.06, 0),
-                            argb(fade * 0.75f, rgb));
-                }
-            }
-            previous = point;
-            i++;
-        }
-    }
-
-    private static void hat(ClientPlayerEntity p, Vec3d pos) {
-        Vec3d base = pos.add(0, p.getHeight() - 0.02, 0);
-        Vec3d apex = base.add(0, Modules.num("hat", "height"), 0);
-        double radius = Modules.num("hat", "size"), spin = System.currentTimeMillis() % 6000 / 6000.0;
-        for (int i = 0; i < 48; i++) {
-            double a = Math.PI * 2 * i / 48, b = Math.PI * 2 * (i + 1) / 48;
-            int rgb = Modules.rgb("hat", (float) (i / 48.0 + spin));
-            Vec3d from = around(base, radius, a, 0), to = around(base, radius, b, 0);
-            quad(apex, from, to, apex, argb(0.55f, rgb));
-            GizmoDrawing.line(from, to, argb(1f, rgb), 2.5f);
-        }
-    }
-
-    private static void targetRing(LivingEntity target, Vec3d pos) {
-        long period = (long) (1600 / Modules.num("ring", "speed"));
-        double time = System.currentTimeMillis() % period / (double) period * Math.PI * 2;
-        double height = target.getHeight() * (0.5 - 0.5 * Math.cos(time));
-        double direction = Math.sin(time) >= 0 ? -1 : 1;
-        double radius = target.getWidth() * 0.85;
-        Vec3d c = pos.add(0, height, 0);
-        double tail = 0.35 * Math.abs(Math.sin(time));
-        for (int i = 0; i < 48; i++) {
-            double a = Math.PI * 2 * i / 48, b = Math.PI * 2 * (i + 1) / 48;
-            int rgb = Modules.rgb("ring", i / 48f);
-            GizmoDrawing.line(around(c, radius, a, 0), around(c, radius, b, 0), argb(1f, rgb), 3f);
-            for (int band = 0; band < 6; band++) {
-                double y1 = direction * tail * band / 6, y2 = direction * tail * (band + 1) / 6;
-                quad(around(c, radius, a, y1), around(c, radius, b, y1), around(c, radius, b, y2),
-                        around(c, radius, a, y2), argb(0.45f * (1 - band / 6f), rgb));
-            }
-        }
-    }
-
-    private static void block(MinecraftClient client) {
-        if (!(client.crosshairTarget instanceof BlockHitResult result) || result.getType() != HitResult.Type.BLOCK) {
-            overlay = null;
-            return;
-        }
-        VoxelShape shape = client.world.getBlockState(result.getBlockPos()).getOutlineShape(client.world, result.getBlockPos());
-        if (shape.isEmpty()) return;
-        Box wanted = shape.getBoundingBox().offset(result.getBlockPos()).expand(0.003);
-        // Рамка не прыгает, а переезжает с блока на блок.
-        if (overlay == null || overlay.getCenter().squaredDistanceTo(wanted.getCenter()) > 16) overlay = wanted;
-        double k = Math.min(1, client.getRenderTickCounter().getDynamicDeltaTicks() * 0.7);
-        overlay = new Box(
-                overlay.minX + (wanted.minX - overlay.minX) * k, overlay.minY + (wanted.minY - overlay.minY) * k,
-                overlay.minZ + (wanted.minZ - overlay.minZ) * k, overlay.maxX + (wanted.maxX - overlay.maxX) * k,
-                overlay.maxY + (wanted.maxY - overlay.maxY) * k, overlay.maxZ + (wanted.maxZ - overlay.maxZ) * k);
-        int rgb = Modules.rgb("block");
-        float fill = (float) Modules.num("block", "fill") / 100f;
-        box(overlay, rgb, (float) Modules.num("block", "line"), fill);
-        if (Modules.num("block", "place") != 1 || !(client.player.getMainHandStack().getItem() instanceof BlockItem)) return;
-        // Куда встанет блок из руки.
-        BlockPos at = result.getBlockPos();
-        if (!client.world.getBlockState(at).isReplaceable()) at = at.offset(result.getSide());
-        if (client.world.getBlockState(at).isReplaceable()) box(new Box(at).contract(0.02), 0xFFFFFF, 1.2f, 0.06f);
     }
 }
