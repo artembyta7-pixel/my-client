@@ -11,13 +11,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Свой набор картинок: мечи, броня и стеклянные окна инвентаря. Картинки собираются на компьютере игрока
+ * Свой набор картинок: стеклянные окна инвентаря. Картинки собираются на компьютере игрока
  * из его же игры и видны только ему.
  */
 final class Pack {
     private static final String NAME = "moon-swords";
     /** Меняется, когда меняется вид окон: тогда они перерисовываются. */
-    private static final String VERSION = "glass-1";
+    private static final String VERSION = "glass-2";
     private static final String[] WINDOWS = {"inventory", "generic_54", "crafting_table", "furnace", "blast_furnace", "smoker",
             "shulker_box", "dispenser", "hopper", "anvil", "enchanting_table", "brewing_stand", "smithing", "grindstone",
             "cartography_table", "stonecutter", "loom", "beacon", "villager", "crafter", "horse",
@@ -38,7 +38,7 @@ final class Pack {
     }
 
     /** Картинка из самой игры, без чужих наборов. */
-    static NativeImage original(MinecraftClient client, String path) throws IOException {
+    private static NativeImage original(MinecraftClient client, String path) throws IOException {
         var input = client.getDefaultResourcePack().open(ResourceType.CLIENT_RESOURCES, Identifier.ofVanilla(path));
         if (input == null) return null;
         try (InputStream stream = input.get()) {
@@ -46,7 +46,7 @@ final class Pack {
         }
     }
 
-    static void png(Path file, int[] pixels, int w, int h) throws IOException {
+    private static void png(Path file, int[] pixels, int w, int h) throws IOException {
         Files.createDirectories(file.getParent());
         try (NativeImage image = new NativeImage(w, h, true)) {
             for (int i = 0; i < pixels.length; i++) image.setColorArgb(i % w, i / w, pixels[i]);
@@ -83,12 +83,13 @@ final class Pack {
     static void apply(MinecraftClient client) {
         try {
             Path pack = folder(client);
+            clear(pack);
+            // Набор из самой первой версии клиента.
+            clear(client.getResourcePackDir().resolve("moon-studio"));
             Files.createDirectories(pack);
             Files.writeString(pack.resolve("pack.mcmeta"),
                     "{\"pack\":{\"description\":\"Moon Visuals\",\"pack_format\":75,\"min_format\":75,\"max_format\":75}}");
             windows(client, pack);
-            Swords.write(pack);
-            Armor.write(client, pack);
             Files.writeString(pack.resolve("version.txt"), VERSION);
             var manager = client.getResourcePackManager();
             manager.scanPacks();
@@ -98,6 +99,14 @@ final class Pack {
             client.reloadResources();
         } catch (IOException e) {
             MyClient.LOG.warn("Набор картинок не сохранён", e);
+        }
+    }
+
+    /** Прежние картинки (в том числе мечи и броня) удаляются целиком. */
+    private static void clear(Path folder) throws IOException {
+        if (!Files.isDirectory(folder)) return;
+        try (var files = Files.walk(folder)) {
+            for (Path file : files.sorted(java.util.Comparator.reverseOrder()).toList()) Files.delete(file);
         }
     }
 }

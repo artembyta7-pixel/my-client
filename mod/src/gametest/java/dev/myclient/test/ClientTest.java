@@ -147,31 +147,9 @@ public class ClientTest implements FabricClientGameTest {
                 check(context, "включается " + id, () -> Modules.get(id).enabled);
             }
 
-            // Мечи и броня: выбрать и надеть на алмазные.
-            clickCard(context, "sword");
-            context.waitForScreen(dev.myclient.SwordScreen.class);
-            context.waitTicks(10);
-            click(context, context.computeOnClient(c -> ((dev.myclient.SwordScreen) c.currentScreen).shapeCenter(1)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
-            click(context, context.computeOnClient(c -> ((dev.myclient.SwordScreen) c.currentScreen).cellCenter(14)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
-            context.takeScreenshot("4-swords");
-            click(context, context.computeOnClient(c -> ((dev.myclient.SwordScreen) c.currentScreen).wearCenter()), GLFW.GLFW_MOUSE_BUTTON_LEFT);
-            reloaded(context);
-            check(context, "меч из каталога виден игре", () -> packed("textures/item/diamond_sword.png"));
-            check(context, "железный меч не тронут", () -> !packed("textures/item/iron_sword.png"));
-            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
-            context.waitForScreen(MenuScreen.class);
-            clickCard(context, "armor");
-            context.waitForScreen(dev.myclient.ArmorScreen.class);
-            context.waitTicks(10);
-            click(context, context.computeOnClient(c -> ((dev.myclient.ArmorScreen) c.currentScreen).cellCenter(27)), GLFW.GLFW_MOUSE_BUTTON_LEFT);
-            context.takeScreenshot("4b-armor");
-            click(context, context.computeOnClient(c -> ((dev.myclient.ArmorScreen) c.currentScreen).wearCenter()), GLFW.GLFW_MOUSE_BUTTON_LEFT);
-            reloaded(context);
-            check(context, "броня из набора видна игре", () -> packed("textures/entity/equipment/humanoid/diamond.png")
-                    && packed("textures/item/diamond_chestplate.png"));
-            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
-            context.waitForScreen(MenuScreen.class);
             category(context, 3);
+            clickCard(context, "fps_hud");
+            check(context, "включается показ FPS", () -> Modules.get("fps_hud").enabled);
             context.takeScreenshot("5-opt");
             context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
             context.waitForScreen(null);
@@ -268,16 +246,6 @@ public class ClientTest implements FabricClientGameTest {
             context.waitTicks(30);
             context.takeScreenshot("9-hud-sword");
 
-            // Тёмные места ночью.
-            world.getServer().runCommand("time set midnight");
-            context.runOnClient(client -> Modules.get("spawn").enabled = true);
-            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 45");
-            context.waitTicks(60);
-            check(context, "тёмные места найдены", () -> dev.myclient.World3D.darkSpots() > 0);
-            context.takeScreenshot("9b-spawn");
-            context.runOnClient(client -> Modules.get("spawn").enabled = false);
-            world.getServer().runCommand("time set noon");
-
             // «Буст FPS» меняет настройки и возвращает их обратно.
             int before = context.computeOnClient(client -> client.options.getViewDistance().getValue());
             context.runOnClient(client -> Modules.get("fps").enabled = true);
@@ -317,6 +285,7 @@ public class ClientTest implements FabricClientGameTest {
             context.runOnClient(client -> {
                 for (var m : Modules.all()) m.enabled = false;
                 client.options.getViewDistance().setValue(10);
+                Modules.get("fps_hud").enabled = true;
             });
             world.getServer().runCommand("kill @e[type=!player]");
             world.getServer().runCommand("gamerule advance_time false");

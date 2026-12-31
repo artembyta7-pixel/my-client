@@ -129,9 +129,7 @@ public final class MenuScreen extends Frame {
             if (!inside(mx, my, c.x, c.y, CARD, c.height)) continue;
             Module m = c.module;
             if (my < c.y + HEAD) {
-                Screen catalog = m.id.equals("sword") ? new SwordScreen(this) : m.id.equals("armor") ? new ArmorScreen(this) : null;
                 if (button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) binding = m;
-                else if (catalog != null) client.setScreen(catalog);
                 else if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
                     if (!OPEN.remove(m.id)) OPEN.add(m.id);
                 } else {

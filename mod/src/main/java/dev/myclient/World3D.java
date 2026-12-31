@@ -8,8 +8,6 @@ import net.minecraft.client.render.DrawStyle;
 import net.minecraft.client.render.entity.state.LivingEntityRenderState;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.particle.ParticleTypes;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.LightType;
 import net.minecraft.world.RaycastContext;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -64,7 +62,6 @@ public final class World3D {
     private static final List<Ghost> GHOSTS = new ArrayList<>();
     private static final List<Ring> RINGS = new ArrayList<>();
     private static final ArrayDeque<Vec3d> TRAIL = new ArrayDeque<>();
-    private static final List<BlockPos> DARK = new ArrayList<>();
     /** Насколько разлетелись части модели (по состоянию отрисовки). */
     private static final Map<Object, Float> BURST = new WeakHashMap<>();
     private static final Random RANDOM = new Random();
@@ -81,8 +78,6 @@ public final class World3D {
 
     /** Сколько моделей отрисовано разлетающимися — тоже для проверки. */
     public static int bursts() { return BURST.size(); }
-
-    public static int darkSpots() { return DARK.size(); }
 
     static LivingEntity aimed() {
         return System.currentTimeMillis() - aimedAt < 900 && aimed != null && aimed.isAlive() ? aimed : null;
@@ -154,7 +149,7 @@ public final class World3D {
 
     /** Кого вы сейчас видите под прицелом. Сквозь стены и на невидимок не срабатывает. */
     private static void aim(MinecraftClient client, ClientPlayerEntity p, float tick) {
-        double range = 32;
+        double range = 7;
         boolean mobs = true;
         Vec3d from = p.getCameraPosVec(tick), look = p.getRotationVec(tick), to = from.add(look.multiply(range));
         HitResult wall = p.raycast(range, tick, false);
@@ -302,33 +297,6 @@ public final class World3D {
         GizmoDrawing.box(box, DrawStyle.filledAndStroked(0xFFFFFFFF, line, 0x16FFFFFF));
     }
 
-    /** Крестики там, где темно и может появиться моб. */
-    private static void spawns() {
-        for (BlockPos p : DARK) {
-            Vec3d a = new Vec3d(p.getX() + 0.15, p.getY() + 0.02, p.getZ() + 0.15);
-            neon(a, a.add(0.7, 0, 0.7), 0.85f, 2f);
-            neon(a.add(0.7, 0, 0), a.add(0, 0, 0.7), 0.85f, 2f);
-        }
-    }
-
-    private static void scan(MinecraftClient client) {
-        DARK.clear();
-        if (!Modules.on("spawn")) return;
-        var world = client.world;
-        int r = (int) Modules.num("spawn", "radius");
-        BlockPos base = client.player.getBlockPos();
-        for (BlockPos p : BlockPos.iterate(base.add(-r, -4, -r), base.add(r, 3, r))) {
-            if (world.getLightLevel(LightType.BLOCK, p) > 0 || !free(client, p) || !free(client, p.up())) continue;
-            if (!world.getBlockState(p.down()).isSideSolidFullSquare(world, p.down(), Direction.UP)) continue;
-            DARK.add(p.toImmutable());
-        }
-    }
-
-    private static boolean free(MinecraftClient client, BlockPos p) {
-        var state = client.world.getBlockState(p);
-        return state.getCollisionShape(client.world, p).isEmpty() && state.getFluidState().isEmpty();
-    }
-
     /** Белая искра. Добавляется напрямую, чтобы настройка «частицы» её не прятала. */
     private static void spark(MinecraftClient client, Vec3d at, double vx, double vy, double vz) {
         var particle = client.particleManager.addParticle(ParticleTypes.END_ROD, at.x, at.y, at.z, vx, vy, vz);
@@ -348,7 +316,6 @@ public final class World3D {
             GHOSTS.clear();
             TRAIL.clear();
             RINGS.clear();
-            DARK.clear();
             BURST.clear();
             aimed = null;
             return;
@@ -373,7 +340,7 @@ public final class World3D {
             TRAIL.addLast(lastPos);
             while (TRAIL.size() > 14) TRAIL.removeFirst();
         }
-        if (++ticks % 10 == 0) scan(client);
+        ticks++;
 
         // Убитые: пока тело распадается, из него летят искры.
         for (Ghost g : GHOSTS) {
@@ -437,7 +404,6 @@ public final class World3D {
             if (Modules.on("trail")) trail(client);
             if (Modules.on("overlay")) overlay(client);
             if (Modules.on("preview")) preview(client);
-            if (Modules.on("spawn")) spawns();
         }
     }
 }

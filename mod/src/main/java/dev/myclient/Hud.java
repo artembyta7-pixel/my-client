@@ -57,6 +57,14 @@ final class Hud {
         potions(g, client, editing);
         target(g, client, editing);
         durability(g, client, editing);
+        fps(g, client);
+    }
+
+    private static void fps(DrawContext g, MinecraftClient client) {
+        String text = client.getCurrentFps() + " FPS";
+        int w = width(text) + 16;
+        element(g, "fps", g.getScaledWindowWidth() / 2 - w / 2, 4, w, 18, Modules.on("fps_hud"),
+                () -> text(g, text, 8, 5, WHITE));
     }
 
     private static void target(DrawContext g, MinecraftClient client, boolean editing) {

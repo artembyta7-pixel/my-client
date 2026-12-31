@@ -46,7 +46,6 @@ public final class MyClient implements ClientModInitializer {
 
         if (!cleaned && client.getOverlay() == null) {
             cleaned = true;
-            Swords.removeOld(client);
             Pack.start(client);
         }
         Binds.tick(client);

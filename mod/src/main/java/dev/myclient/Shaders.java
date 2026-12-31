@@ -11,7 +11,7 @@ import java.nio.file.Files;
 /** «Графика»: переключатель шейдеров Iris. Набор лаунчер кладёт в папку shaderpacks. */
 final class Shaders {
     private static final String PACK = "MoonBeautiful.zip";
-    private static Boolean applied;
+    private static String applied;
 
     private Shaders() {}
 
@@ -19,11 +19,13 @@ final class Shaders {
         // Перезагрузка шейдеров подвешивает кадр, поэтому ждём, пока меню закроют.
         if (client.currentScreen != null || client.getOverlay() != null) return;
         boolean wanted = Modules.on("graphics");
-        if (applied == null && !wanted) applied = false;
-        if (applied != null && applied == wanted) return;
-        applied = wanted;
+        boolean mirror = Modules.num("graphics", "blocks") == 1;
+        String state = wanted ? "on " + mirror : "off";
+        if (applied == null && !wanted) applied = state;
+        if (state.equals(applied)) return;
+        applied = state;
         try {
-            apply(client, wanted);
+            apply(client, wanted, mirror);
         } catch (ReflectiveOperationException | RuntimeException e) {
             MyClient.LOG.warn("Шейдеры не переключились", e);
             say(client, "Шейдеры не переключились. Подробности в логе игры.");
@@ -41,14 +43,14 @@ final class Shaders {
         }
     }
 
-    private static void apply(MinecraftClient client, boolean on) throws ReflectiveOperationException {
+    private static void apply(MinecraftClient client, boolean on, boolean mirror) throws ReflectiveOperationException {
         if (!FabricLoader.getInstance().isModLoaded("iris")
                 || on && !Files.exists(FabricLoader.getInstance().getGameDir().resolve("shaderpacks").resolve(PACK))) {
             if (on) say(client, "Нет файлов графики: нажмите в лаунчере «Проверить файлы».");
             return;
         }
         if (on) {
-            options();
+            options(mirror);
             neon();
         }
         Class<?> iris = Class.forName("net.irisshaders.iris.Iris");
@@ -76,12 +78,16 @@ final class Shaders {
         }
     }
 
-    /** Набор остаётся таким, каким его сделали авторы; только отражения в полном разрешении. */
-    private static void options() {
+    /**
+     * Обычные настройки самого набора, его код не меняется: вода стиля Unbound, отражения в полном
+     * разрешении и, если выбрано, сплошная зеркальная плёнка на земле и блоках.
+     */
+    private static void options(boolean mirror) {
         var file = FabricLoader.getInstance().getGameDir().resolve("shaderpacks").resolve(PACK + ".txt");
-        if (Files.exists(file)) return;
         try {
-            Files.writeString(file, "REFLECTION_RES=1.0\n");
+            Files.writeString(file, "SHADER_STYLE=4\nWATER_REFLECT_QUALITY=2\nBLOCK_REFLECT_QUALITY=3\n"
+                    + "REFLECTION_RES=1.0\nSKY_EFFECT_REFLECTION_DEFINE=2\nMORE_REFLECTIVE_DISTANT_GLASS=true\n"
+                    + "MIRROR_TINTED_GLASS=100\nRAIN_PUDDLES=" + (mirror ? 4 : 0) + "\n");
         } catch (java.io.IOException e) {
             MyClient.LOG.warn("Настройки графики не записаны", e);
         }

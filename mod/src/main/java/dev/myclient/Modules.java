@@ -33,8 +33,6 @@ public final class Modules {
         add(new Module("preview", "Block Preview", "Куда и как встанет блок", Category.PVE));
         add(new Module("targethud", "Здоровье цели", "Имя и здоровье того, на кого смотришь", Category.PVE));
         add(new Module("durability", "Прочность", "Броня и предмет в руке", Category.PVE));
-        add(new Module("spawn", "Тёмные места", "Где могут появиться мобы", Category.PVE)
-                .slider("radius", "Радиус", 4, 16, 1, 8));
 
         add(new Module("sky", "Небо", "Пять своих небес", Category.VISUAL)
                 .choice("type", "Небо", 0, "Аврора", "Закат", "Звёздная ночь", "Космос", "Белая луна"));
@@ -48,12 +46,12 @@ public final class Modules {
         add(new Module("sparks", "Искры удара", "Белый всплеск при ударе", Category.VISUAL));
         add(new Module("rings", "Кольца прыжка", "Неоновый круг под ногами", Category.VISUAL));
         add(new Module("trail", "Шлейф", "Белый след за тобой", Category.VISUAL));
-        add(new Module("sword", "Мечи", "Свой меч для каждого материала", Category.VISUAL));
-        add(new Module("armor", "Наборы брони", "Своя броня для каждого материала", Category.VISUAL));
 
         add(new Module("fps", "Буст FPS", "Лёгкие настройки игры, потом вернёт", Category.OPT));
         add(new Module("calm", "Спокойный экран", "Без тряски и искажений", Category.OPT));
-        add(new Module("graphics", "Графика", "Шейдеры: свет, тени, отражения", Category.OPT));
+        add(new Module("graphics", "Графика", "Complementary: вода и отражения", Category.OPT)
+                .choice("blocks", "Блоки", 1, "Обычные", "Зеркальные"));
+        add(new Module("fps_hud", "Показ FPS", "Кадры в секунду на экране", Category.OPT));
     }
 
     private Modules() {}
@@ -81,8 +79,6 @@ public final class Modules {
                             pair.size() > 2 ? pair.get(2).getAsFloat() : 1f});
                 }
             }
-            if (root.has("swords")) read(root.getAsJsonObject("swords"), Swords.CHOSEN);
-            if (root.has("armor")) read(root.getAsJsonObject("armor"), Armor.CHOSEN);
             if (root.has("backup")) for (var e : root.getAsJsonObject("backup").entrySet()) {
                 Tweaks.BACKUP.put(e.getKey(), e.getValue().getAsString());
             }
@@ -97,16 +93,6 @@ public final class Modules {
         } catch (IOException | RuntimeException e) {
             MyClient.LOG.warn("Настройки не прочитаны, используются обычные", e);
         }
-    }
-
-    private static void read(JsonObject from, Map<String, Integer> to) {
-        for (var e : from.entrySet()) to.put(e.getKey(), e.getValue().getAsInt());
-    }
-
-    private static JsonObject write(Map<String, Integer> from) {
-        JsonObject o = new JsonObject();
-        from.forEach(o::addProperty);
-        return o;
     }
 
     public static void save() {
@@ -127,8 +113,6 @@ public final class Modules {
             layout.add(id, pair);
         });
         root.add("layout", layout);
-        root.add("swords", write(Swords.CHOSEN));
-        root.add("armor", write(Armor.CHOSEN));
         JsonObject backup = new JsonObject();
         Tweaks.BACKUP.forEach(backup::addProperty);
         root.add("backup", backup);
