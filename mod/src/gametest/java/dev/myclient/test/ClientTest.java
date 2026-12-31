@@ -219,6 +219,8 @@ public class ClientTest implements FabricClientGameTest {
             context.takeScreenshot("7-kill");
             context.waitTicks(15);
             context.takeScreenshot("7b-kill-burst");
+            context.waitTicks(8);
+            context.takeScreenshot("7c-kill-sand");
             check(context, "модель убитого разлетается", () -> dev.myclient.World3D.bursts() > 0);
 
             // Auto Swap: сфера ↔ тотем, тотем лежит в самом инвентаре.
@@ -327,7 +329,7 @@ public class ClientTest implements FabricClientGameTest {
                 }
             }
             context.runOnClient(client -> Modules.get("particles").enabled = true);
-            context.waitTicks(60);
+            context.waitTicks(160);
             context.takeScreenshot("9h-particles");
             context.runOnClient(client -> {
                 client.options.hudHidden = false;

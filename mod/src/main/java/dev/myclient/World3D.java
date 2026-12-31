@@ -7,6 +7,8 @@ import net.minecraft.client.particle.AnimatedParticle;
 import net.minecraft.client.render.DrawStyle;
 import net.minecraft.client.render.entity.state.LivingEntityRenderState;
 import net.minecraft.entity.EntityPose;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.particle.DustParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.world.RaycastContext;
 import net.minecraft.entity.Entity;
@@ -298,16 +300,26 @@ public final class World3D {
     }
 
     /** Белая искра. Добавляется напрямую, чтобы настройка «частицы» её не прятала. */
-    private static void spark(MinecraftClient client, Vec3d at, double vx, double vy, double vz) {
+    private static Particle spark(MinecraftClient client, Vec3d at, double vx, double vy, double vz) {
         var particle = client.particleManager.addParticle(ParticleTypes.END_ROD, at.x, at.y, at.z, vx, vy, vz);
         if (particle instanceof AnimatedParticle white) white.setTargetColor(0xFFFFFF);
         // Тонкий полумесяц меньше сплошной искры, поэтому крупнее.
-        if (particle != null) particle.scale(1.8f);
+        if (particle != null) particle.scale(1.5f);
+        return particle;
+    }
+
+    /** Песчинка: маленькая светлая крошка пыли. */
+    private static void grain(MinecraftClient client, Vec3d at, double spread, double height) {
+        Vec3d from = at.add(RANDOM.nextGaussian() * spread, (RANDOM.nextDouble() - 0.5) * height, RANDOM.nextGaussian() * spread);
+        var particle = client.particleManager.addParticle(new DustParticleEffect(0xF2EBDD, 0.55f), from.x, from.y, from.z, 0, 0, 0);
+        if (particle == null) return;
+        particle.setVelocity(RANDOM.nextGaussian() * 0.05, RANDOM.nextGaussian() * 0.04 - 0.015, RANDOM.nextGaussian() * 0.05);
+        particle.setMaxAge(24 + RANDOM.nextInt(24));
     }
 
     static void sparks(MinecraftClient client, LivingEntity target) {
         Vec3d at = target.getEntityPos().add(0, target.getHeight() * 0.6, 0);
-        for (int i = 0; i < 20; i++) {
+        for (int i = 0; i < 8; i++) {
             spark(client, at, RANDOM.nextGaussian() * 0.09, RANDOM.nextGaussian() * 0.09, RANDOM.nextGaussian() * 0.09);
         }
     }
@@ -324,9 +336,11 @@ public final class World3D {
         }
         if (client.isPaused()) return;
         if (Modules.on("particles")) {
-            for (int i = 0; i < 4; i++) {
-                Vec3d at = p.getEntityPos().add(RANDOM.nextDouble() * 24 - 12, RANDOM.nextDouble() * 8 - 1, RANDOM.nextDouble() * 24 - 12);
-                spark(client, at, RANDOM.nextGaussian() * 0.008, 0.006, RANDOM.nextGaussian() * 0.008);
+            // Редко и по всей округе: полумесяц раз в два тика в квадрате 64×64, живёт 5–8 секунд.
+            if (p.age % 2 == 0) {
+                Vec3d at = p.getEntityPos().add(RANDOM.nextDouble() * 64 - 32, RANDOM.nextDouble() * 16 - 2, RANDOM.nextDouble() * 64 - 32);
+                var particle = spark(client, at, RANDOM.nextGaussian() * 0.008, 0.006, RANDOM.nextGaussian() * 0.008);
+                if (particle != null) particle.setMaxAge(100 + RANDOM.nextInt(60));
             }
         }
         boolean ground = p.isOnGround();
@@ -344,13 +358,13 @@ public final class World3D {
         }
         ticks++;
 
-        // Убитые: пока тело распадается, из него летят искры.
+        // Убитые: пока тело распадается, из него сыплются песчинки.
         for (Ghost g : GHOSTS) {
             double t = g.age();
             if (t < 0.9) continue;
             Vec3d at = g.at.add(0, RISE + g.body.getHeight() * 0.5, 0);
-            for (int i = 0; i < (g.burst ? 3 : 24); i++) {
-                spark(client, at, RANDOM.nextGaussian() * 0.11, RANDOM.nextGaussian() * 0.11, RANDOM.nextGaussian() * 0.11);
+            for (int i = 0; i < (g.burst ? 14 : 160); i++) {
+                grain(client, at, g.body.getWidth() * 0.35, g.body.getHeight());
             }
             g.burst = true;
         }

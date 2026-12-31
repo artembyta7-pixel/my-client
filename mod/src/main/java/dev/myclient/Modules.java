@@ -36,7 +36,7 @@ public final class Modules {
 
         add(new Module("sky", "Небо", "Пять своих небес", Category.VISUAL)
                 .choice("type", "Небо", 0, "Аврора", "Закат", "Звёздная ночь", "Космос", "Белая луна"));
-        add(new Module("particles", "Частицы", "Белые искры в воздухе", Category.VISUAL));
+        add(new Module("particles", "Частицы", "Белые полумесяцы в воздухе", Category.VISUAL));
         add(new Module("hat", "Китайская шляпа", "Белая неоновая", Category.VISUAL));
         add(new Module("tracking", "Неоновые ромбы", "Нимб и ромбы у цели", Category.VISUAL));
         add(new Module("esp", "ESP", "Обводка по телу, только видимых", Category.VISUAL)
