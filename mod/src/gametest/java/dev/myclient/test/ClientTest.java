@@ -308,16 +308,27 @@ public class ClientTest implements FabricClientGameTest {
             }
             world.getServer().runCommand("execute at @p run tp @p ~ ~2 ~ 0 14");
             context.runOnClient(client -> client.options.hudHidden = true);
-            for (boolean fancy : new boolean[]{false, true}) {
-                context.runOnClient(client -> Modules.get("graphics").enabled = fancy);
+            // Без графики и три уровня качества; кадры в секунду пишутся в лог для сравнения.
+            String[] levels = {"vanilla", "fast", "medium", "shaders"};
+            for (int level = 0; level < levels.length; level++) {
+                int quality = level - 1;
+                context.runOnClient(client -> {
+                    var graphics = Modules.get("graphics");
+                    for (var setting : graphics.settings) if (quality >= 0 && setting.key.equals("quality")) setting.set(quality);
+                    graphics.enabled = quality >= 0;
+                });
                 context.waitTicks(200);
-                String name = fancy ? "shaders" : "vanilla";
+                String name = levels[level];
                 for (var time : new String[][]{{"day", "3000"}, {"sunset", "12200"}, {"night", "18000"}}) {
                     world.getServer().runCommand("time set " + time[1]);
                     context.waitTicks(60);
                     context.takeScreenshot("9g-" + name + "-" + time[0]);
+                    context.runOnClient(client -> System.out.println("FPS " + name + " " + time[0] + " " + client.getCurrentFps()));
                 }
             }
+            context.runOnClient(client -> Modules.get("particles").enabled = true);
+            context.waitTicks(60);
+            context.takeScreenshot("9h-particles");
             context.runOnClient(client -> {
                 client.options.hudHidden = false;
                 Modules.get("graphics").enabled = false;

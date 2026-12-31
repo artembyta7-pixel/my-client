@@ -17,7 +17,7 @@ import java.nio.file.Path;
 final class Pack {
     private static final String NAME = "moon-swords";
     /** Меняется, когда меняется вид окон: тогда они перерисовываются. */
-    private static final String VERSION = "glass-2";
+    private static final String VERSION = "glass-3";
     private static final String[] WINDOWS = {"inventory", "generic_54", "crafting_table", "furnace", "blast_furnace", "smoker",
             "shulker_box", "dispenser", "hopper", "anvil", "enchanting_table", "brewing_stand", "smithing", "grindstone",
             "cartography_table", "stonecutter", "loom", "beacon", "villager", "crafter", "horse",
@@ -51,6 +51,27 @@ final class Pack {
         try (NativeImage image = new NativeImage(w, h, true)) {
             for (int i = 0; i < pixels.length; i++) image.setColorArgb(i % w, i / w, pixels[i]);
             image.writeTo(file);
+        }
+    }
+
+    /** Искры (они же частицы стержня Края) становятся тонкими белыми полумесяцами. */
+    private static void crescents(Path pack) throws IOException {
+        int size = 32;
+        for (int frame = 0; frame < 8; frame++) {
+            int[] pixels = new int[size * size];
+            // Полумесяц: большой круг минус сдвинутый круг; к концу жизни частицы он чуть меньше.
+            double r = 11 + frame * 0.6;
+            for (int i = 0; i < pixels.length; i++) {
+                int inside = 0;
+                for (int sx = 0; sx < 4; sx++) {
+                    for (int sy = 0; sy < 4; sy++) {
+                        double x = i % size + (sx + 0.5) / 4 - 16, y = i / size + (sy + 0.5) / 4 - 16;
+                        if (Math.hypot(x, y) <= r && Math.hypot(x - r * 0.36, y + r * 0.22) > r * 0.91) inside++;
+                    }
+                }
+                if (inside > 0) pixels[i] = (inside * 255 / 16) << 24 | 0xFFFFFF;
+            }
+            png(pack.resolve("assets/minecraft/textures/particle/glitter_" + frame + ".png"), pixels, size, size);
         }
     }
 
@@ -90,6 +111,7 @@ final class Pack {
             Files.writeString(pack.resolve("pack.mcmeta"),
                     "{\"pack\":{\"description\":\"Moon Visuals\",\"pack_format\":75,\"min_format\":75,\"max_format\":75}}");
             windows(client, pack);
+            crescents(pack);
             Files.writeString(pack.resolve("version.txt"), VERSION);
             var manager = client.getResourcePackManager();
             manager.scanPacks();

@@ -20,12 +20,13 @@ final class Shaders {
         if (client.currentScreen != null || client.getOverlay() != null) return;
         boolean wanted = Modules.on("graphics");
         boolean mirror = Modules.num("graphics", "blocks") == 1;
-        String state = wanted ? "on " + mirror : "off";
+        int quality = (int) Modules.num("graphics", "quality");
+        String state = wanted ? "on " + quality + " " + mirror : "off";
         if (applied == null && !wanted) applied = state;
         if (state.equals(applied)) return;
         applied = state;
         try {
-            apply(client, wanted, mirror);
+            apply(client, wanted, quality, mirror);
         } catch (ReflectiveOperationException | RuntimeException e) {
             MyClient.LOG.warn("Шейдеры не переключились", e);
             say(client, "Шейдеры не переключились. Подробности в логе игры.");
@@ -43,14 +44,14 @@ final class Shaders {
         }
     }
 
-    private static void apply(MinecraftClient client, boolean on, boolean mirror) throws ReflectiveOperationException {
+    private static void apply(MinecraftClient client, boolean on, int quality, boolean mirror) throws ReflectiveOperationException {
         if (!FabricLoader.getInstance().isModLoaded("iris")
                 || on && !Files.exists(FabricLoader.getInstance().getGameDir().resolve("shaderpacks").resolve(PACK))) {
             if (on) say(client, "Нет файлов графики: нажмите в лаунчере «Проверить файлы».");
             return;
         }
         if (on) {
-            options(mirror);
+            options(quality, mirror);
             neon();
         }
         Class<?> iris = Class.forName("net.irisshaders.iris.Iris");
@@ -79,16 +80,25 @@ final class Shaders {
     }
 
     /**
-     * Обычные настройки самого набора, его код не меняется: вода стиля Unbound, отражения в полном
-     * разрешении и, если выбрано, сплошная зеркальная плёнка на земле и блоках.
+     * Обычные настройки самого набора, его код не меняется. «Быстро» и «Средне» взяты по образцу его же
+     * профилей: без самого дорогого (тени, лучи, отражения по экрану), но с водой и небом.
      */
-    private static void options(boolean mirror) {
+    private static void options(int quality, boolean mirror) {
         var file = FabricLoader.getInstance().getGameDir().resolve("shaderpacks").resolve(PACK + ".txt");
+        String level = switch (quality) {
+            case 0 -> "SHADOW_QUALITY=-1\nshadowDistance=64.0\nWATER_REFLECT_QUALITY=1\nBLOCK_REFLECT_QUALITY=1\n"
+                    + "REFLECTION_RES=0.5\nSKY_EFFECT_REFLECTION_DEFINE=0\nLIGHTSHAFT_QUALI_DEFINE=0\nSSAO_QUALI_DEFINE=0\n"
+                    + "FXAA_DEFINE=-1\nDETAIL_QUALITY=0\nCLOUD_QUALITY=1\nENTITY_SHADOW=-1\nANISOTROPIC_FILTER=0\n";
+            case 1 -> "SHADOW_QUALITY=0\nshadowDistance=96.0\nWATER_REFLECT_QUALITY=2\nBLOCK_REFLECT_QUALITY=2\n"
+                    + "REFLECTION_RES=0.5\nSKY_EFFECT_REFLECTION_DEFINE=1\nLIGHTSHAFT_QUALI_DEFINE=0\nSSAO_QUALI_DEFINE=2\n"
+                    + "FXAA_DEFINE=-1\nDETAIL_QUALITY=2\nCLOUD_QUALITY=1\nENTITY_SHADOW=-1\n";
+            default -> "SHADOW_QUALITY=2\nshadowDistance=192.0\nWATER_REFLECT_QUALITY=2\nBLOCK_REFLECT_QUALITY=3\n"
+                    + "REFLECTION_RES=1.0\nSKY_EFFECT_REFLECTION_DEFINE=2\nMORE_REFLECTIVE_DISTANT_GLASS=true\n";
+        };
         try {
-            Files.writeString(file, "SHADER_STYLE=4\nWATER_REFLECT_QUALITY=2\nBLOCK_REFLECT_QUALITY=3\n"
-                    + "REFLECTION_RES=1.0\nSKY_EFFECT_REFLECTION_DEFINE=2\nMORE_REFLECTIVE_DISTANT_GLASS=true\n"
-                    + "MIRROR_TINTED_GLASS=100\nWATER_ALPHA_MULT=170\nWATER_FOG_MULT=150\nWATER_BUMPINESS=1.50\n"
-                    + "WATER_REFRACTION_DEFINE=1\nRAIN_PUDDLES=" + (mirror ? 4 : 0) + "\n");
+            Files.writeString(file, "SHADER_STYLE=4\n" + level + "MIRROR_TINTED_GLASS=100\nWATER_ALPHA_MULT=170\n"
+                    + "WATER_FOG_MULT=150\nWATER_BUMPINESS=1.50\nWATER_REFRACTION_DEFINE=1\n"
+                    + "RAIN_PUDDLES=" + (mirror ? 4 : 0) + "\n");
         } catch (java.io.IOException e) {
             MyClient.LOG.warn("Настройки графики не записаны", e);
         }

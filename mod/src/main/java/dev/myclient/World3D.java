@@ -301,6 +301,8 @@ public final class World3D {
     private static void spark(MinecraftClient client, Vec3d at, double vx, double vy, double vz) {
         var particle = client.particleManager.addParticle(ParticleTypes.END_ROD, at.x, at.y, at.z, vx, vy, vz);
         if (particle instanceof AnimatedParticle white) white.setTargetColor(0xFFFFFF);
+        // Тонкий полумесяц меньше сплошной искры, поэтому крупнее.
+        if (particle != null) particle.scale(1.8f);
     }
 
     static void sparks(MinecraftClient client, LivingEntity target) {

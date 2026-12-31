@@ -50,6 +50,7 @@ public final class Modules {
         add(new Module("fps", "Буст FPS", "Лёгкие настройки игры, потом вернёт", Category.OPT));
         add(new Module("calm", "Спокойный экран", "Без тряски и искажений", Category.OPT));
         add(new Module("graphics", "Графика", "Complementary: вода и отражения", Category.OPT)
+                .choice("quality", "Качество", 0, "Быстро", "Средне", "Красиво")
                 .choice("blocks", "Блоки", 1, "Обычные", "Зеркальные"));
         add(new Module("fps_hud", "Показ FPS", "Кадры в секунду на экране", Category.OPT));
     }
