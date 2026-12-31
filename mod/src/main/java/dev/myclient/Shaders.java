@@ -87,7 +87,8 @@ final class Shaders {
         try {
             Files.writeString(file, "SHADER_STYLE=4\nWATER_REFLECT_QUALITY=2\nBLOCK_REFLECT_QUALITY=3\n"
                     + "REFLECTION_RES=1.0\nSKY_EFFECT_REFLECTION_DEFINE=2\nMORE_REFLECTIVE_DISTANT_GLASS=true\n"
-                    + "MIRROR_TINTED_GLASS=100\nRAIN_PUDDLES=" + (mirror ? 4 : 0) + "\n");
+                    + "MIRROR_TINTED_GLASS=100\nWATER_ALPHA_MULT=170\nWATER_FOG_MULT=150\nWATER_BUMPINESS=1.50\n"
+                    + "WATER_REFRACTION_DEFINE=1\nRAIN_PUDDLES=" + (mirror ? 4 : 0) + "\n");
         } catch (java.io.IOException e) {
             MyClient.LOG.warn("Настройки графики не записаны", e);
         }

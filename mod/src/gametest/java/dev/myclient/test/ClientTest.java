@@ -291,7 +291,7 @@ public class ClientTest implements FabricClientGameTest {
             world.getServer().runCommand("gamerule advance_time false");
             for (String command : new String[]{
                     "fill ~-1 ~ ~-1 ~1 ~1 ~1 polished_andesite",
-                    "fill ~-9 ~-1 ~3 ~9 ~-1 ~22 water",
+                    "fill ~-9 ~-3 ~3 ~9 ~-1 ~22 water",
                     "fill ~-9 ~-1 ~23 ~9 ~-1 ~24 polished_blackstone",
                     "fill ~-7 ~ ~23 ~-3 ~4 ~23 quartz_block",
                     "fill ~-6 ~1 ~23 ~-4 ~3 ~23 glass",
