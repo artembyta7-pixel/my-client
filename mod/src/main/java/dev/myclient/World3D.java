@@ -59,7 +59,7 @@ public final class World3D {
 
     private record Ring(Vec3d at, long born) {}
 
-    private static final double RISE = 2.6;
+    private static final double RISE = 1.6;
     private static final double KILL_TIME = 2.1;
     private static final List<Ghost> GHOSTS = new ArrayList<>();
     private static final List<Ring> RINGS = new ArrayList<>();

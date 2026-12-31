@@ -230,7 +230,7 @@ public class ClientTest implements FabricClientGameTest {
 
             // Удар и убийство.
             world.getServer().runCommand("execute as @p at @s rotated ~ 0 run tp @e[type=pig] ^ ^ ^2.2");
-            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 25");
+            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 8");
             world.getServer().runCommand("data merge entity @e[type=pig,limit=1] {Health:1f}");
             context.waitTicks(30);
             context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
