@@ -54,13 +54,12 @@ final class Shaders {
         iris.getMethod("reload").invoke(null);
     }
 
-    /** Настройки набора для более заметных отражений. Свои настройки игрока не перезаписываются. */
+    /** Набор остаётся таким, каким его сделали авторы; только отражения в полном разрешении. */
     private static void options() {
         var file = FabricLoader.getInstance().getGameDir().resolve("shaderpacks").resolve(PACK + ".txt");
         if (Files.exists(file)) return;
         try {
-            Files.writeString(file, "BLOCK_REFLECT_QUALITY=3\nWATER_REFLECT_QUALITY=2\nREFLECTION_RES=1.0\n"
-                    + "GENERATED_NORMALS=true\nCOATED_TEXTURES=true\n");
+            Files.writeString(file, "REFLECTION_RES=1.0\n");
         } catch (java.io.IOException e) {
             MyClient.LOG.warn("Настройки графики не записаны", e);
         }

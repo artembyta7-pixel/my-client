@@ -311,6 +311,49 @@ public class ClientTest implements FabricClientGameTest {
             context.runOnClient(client -> Modules.get("graphics").enabled = false);
             context.waitTicks(100);
 
+            // Сцена для сравнения графики: вода, дерево, стекло, металл и фонари.
+            context.runOnClient(client -> {
+                for (var m : Modules.all()) m.enabled = false;
+                client.options.getViewDistance().setValue(10);
+            });
+            world.getServer().runCommand("kill @e[type=!player]");
+            world.getServer().runCommand("gamerule advance_time false");
+            for (String command : new String[]{
+                    "fill ~-1 ~ ~-1 ~1 ~1 ~1 polished_andesite",
+                    "fill ~-9 ~-1 ~3 ~9 ~-1 ~22 water",
+                    "fill ~-9 ~-1 ~23 ~9 ~-1 ~24 polished_blackstone",
+                    "fill ~-7 ~ ~23 ~-3 ~4 ~23 quartz_block",
+                    "fill ~-6 ~1 ~23 ~-4 ~3 ~23 glass",
+                    "fill ~3 ~ ~23 ~5 ~3 ~23 iron_block",
+                    "fill ~6 ~ ~23 ~7 ~2 ~23 gold_block",
+                    "fill ~-2 ~ ~23 ~0 ~1 ~23 diamond_block",
+                    "place feature minecraft:fancy_oak ~-11 ~ ~15",
+                    "place feature minecraft:birch ~11 ~ ~12",
+                    "place feature minecraft:spruce ~10 ~ ~22",
+                    "setblock ~-5 ~ ~9 polished_andesite", "setblock ~-5 ~1 ~9 lantern",
+                    "setblock ~5 ~ ~13 polished_andesite", "setblock ~5 ~1 ~13 sea_lantern",
+                    "setblock ~1 ~ ~23 glowstone", "setblock ~2 ~ ~23 glowstone"}) {
+                world.getServer().runCommand("execute at @p run " + command);
+            }
+            world.getServer().runCommand("execute at @p run tp @p ~ ~2 ~ 0 14");
+            context.runOnClient(client -> client.options.hudHidden = true);
+            for (boolean fancy : new boolean[]{false, true}) {
+                context.runOnClient(client -> Modules.get("graphics").enabled = fancy);
+                context.waitTicks(200);
+                String name = fancy ? "shaders" : "vanilla";
+                for (var time : new String[][]{{"day", "3000"}, {"sunset", "12200"}, {"night", "18000"}}) {
+                    world.getServer().runCommand("time set " + time[1]);
+                    context.waitTicks(60);
+                    context.takeScreenshot("9g-" + name + "-" + time[0]);
+                }
+            }
+            context.runOnClient(client -> {
+                client.options.hudHidden = false;
+                Modules.get("graphics").enabled = false;
+            });
+            world.getServer().runCommand("time set noon");
+            context.waitTicks(100);
+
             // Обычные кнопки игры тоже из чёрного стекла.
             context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
             context.waitTicks(20);
