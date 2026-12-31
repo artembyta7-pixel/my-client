@@ -58,6 +58,127 @@ final class Hud {
         target(g, client, editing);
         durability(g, client, editing);
         fps(g, client);
+        keys(g, client);
+        coords(g, client);
+        ping(g, client);
+        saturation(g, client);
+        cooldowns(g, client, editing);
+        pickups(g, client, editing);
+        deathpoint(g, client, editing);
+    }
+
+    private static final java.util.ArrayDeque<Long> LEFT = new java.util.ArrayDeque<>(), RIGHT = new java.util.ArrayDeque<>();
+    private static boolean leftDown, rightDown;
+
+    /** Клики за последнюю секунду. */
+    private static int clicks(java.util.ArrayDeque<Long> times, boolean down, boolean was) {
+        long now = System.currentTimeMillis();
+        if (down && !was) times.add(now);
+        while (!times.isEmpty() && now - times.peekFirst() > 1000) times.removeFirst();
+        return times.size();
+    }
+
+    private static void key(DrawContext g, String label, int x, int y, int w, boolean down) {
+        g.fill(x, y, x + w, y + 18, down ? 0xF0FFFFFF : 0x22FFFFFF);
+        text(g, label, x + (w - width(label)) / 2, y + 5, down ? 0xFF0A0B0E : WHITE);
+    }
+
+    private static void keys(DrawContext g, MinecraftClient client) {
+        var o = client.options;
+        boolean left = o.attackKey.isPressed(), right = o.useKey.isPressed();
+        int cpsLeft = clicks(LEFT, left, leftDown), cpsRight = clicks(RIGHT, right, rightDown);
+        leftDown = left;
+        rightDown = right;
+        element(g, "keys", 6, g.getScaledWindowHeight() - 104, 66, 86, Modules.on("keys"), () -> {
+            key(g, "W", 23, 4, 20, o.forwardKey.isPressed());
+            key(g, "A", 2, 24, 20, o.leftKey.isPressed());
+            key(g, "S", 23, 24, 20, o.backKey.isPressed());
+            key(g, "D", 44, 24, 20, o.rightKey.isPressed());
+            key(g, "ЛКМ " + cpsLeft, 2, 44, 31, left);
+            key(g, "ПКМ " + cpsRight, 34, 44, 30, right);
+            key(g, "Пробел", 2, 64, 62, o.jumpKey.isPressed());
+        });
+    }
+
+    /** Один ряд текста в своей стеклянной плашке. */
+    private static void line(DrawContext g, String id, String text, int x, int y, boolean visible) {
+        element(g, id, x, y, width(text) + 14, 18, visible, () -> text(g, text, 7, 5, WHITE));
+    }
+
+    private static void coords(DrawContext g, MinecraftClient client) {
+        var pos = client.player.getBlockPos();
+        String side = switch (client.player.getHorizontalFacing()) {
+            case NORTH -> "север";
+            case SOUTH -> "юг";
+            case WEST -> "запад";
+            default -> "восток";
+        };
+        line(g, "coords", pos.getX() + " " + pos.getY() + " " + pos.getZ() + ", " + side,
+                6, g.getScaledWindowHeight() / 2 - 22, Modules.on("coords"));
+    }
+
+    private static void ping(DrawContext g, MinecraftClient client) {
+        var network = client.getNetworkHandler();
+        var entry = network == null ? null : network.getPlayerListEntry(client.player.getUuid());
+        var now = java.time.LocalTime.now();
+        line(g, "ping", (entry == null ? 0 : entry.getLatency()) + " мс, " + String.format("%02d:%02d", now.getHour(), now.getMinute()),
+                g.getScaledWindowWidth() / 2 + 46, 4, Modules.on("ping"));
+    }
+
+    private static void saturation(DrawContext g, MinecraftClient client) {
+        var hunger = client.player.getHungerManager();
+        line(g, "saturation", "Еда " + hunger.getFoodLevel() + ", насыщение " + String.format("%.1f", hunger.getSaturationLevel()),
+                6, g.getScaledWindowHeight() / 2, Modules.on("saturation"));
+    }
+
+    private static void cooldowns(DrawContext g, MinecraftClient client, boolean editing) {
+        List<ItemStack> items = new ArrayList<>();
+        List<Integer> left = new ArrayList<>();
+        var manager = client.player.getItemCooldownManager();
+        var seen = new java.util.HashSet<net.minecraft.item.Item>();
+        for (int i = 0; i < client.player.getInventory().size(); i++) {
+            ItemStack stack = client.player.getInventory().getStack(i);
+            if (stack.isEmpty() || !seen.add(stack.getItem())) continue;
+            float progress = manager.getCooldownProgress(stack, 0);
+            if (progress <= 0) continue;
+            items.add(stack);
+            left.add(Math.round(progress * 100));
+        }
+        element(g, "cooldowns", g.getScaledWindowWidth() / 2 - 40, g.getScaledWindowHeight() / 2 + 80,
+                Math.max(1, items.size()) * 40, 24, Modules.on("cooldowns") && (!items.isEmpty() || editing), () -> {
+            for (int i = 0; i < items.size(); i++) {
+                g.drawItem(items.get(i), 3 + i * 40, 4);
+                text(g, left.get(i) + "%", 21 + i * 40, 9, WHITE);
+            }
+        });
+    }
+
+    private static void pickups(DrawContext g, MinecraftClient client, boolean editing) {
+        var list = new ArrayList<>(Extras.PICKUPS);
+        int w = 100;
+        for (var p : list) w = Math.max(w, width("+" + p.count() + " " + p.stack().getName().getString()) + 30);
+        element(g, "pickups", g.getScaledWindowWidth() - w - 6, 104, w, Math.max(1, list.size()) * 18 + 4,
+                Modules.on("pickups") && (!list.isEmpty() || editing), () -> {
+            for (int i = 0; i < list.size(); i++) {
+                var p = list.get(i);
+                g.drawItem(p.stack(), 4, 3 + i * 18);
+                text(g, "+" + p.count() + " " + p.stack().getName().getString(), 24, 7 + i * 18, WHITE);
+            }
+        });
+    }
+
+    private static void deathpoint(DrawContext g, MinecraftClient client, boolean editing) {
+        var at = Extras.death;
+        boolean here = at != null && client.player.getEntityWorld().getRegistryKey() == Extras.deathWorld;
+        String label = "Смерть: нет метки";
+        if (here) {
+            double dx = at.x - client.player.getX(), dz = at.z - client.player.getZ();
+            double turn = net.minecraft.util.math.MathHelper.wrapDegrees(
+                    Math.toDegrees(Math.atan2(-dx, dz)) - client.player.getYaw());
+            String where = Math.abs(turn) <= 45 ? "впереди" : Math.abs(turn) >= 135 ? "сзади" : turn > 0 ? "справа" : "слева";
+            label = "Смерть: " + Math.round(Math.hypot(dx, dz)) + " м, " + where;
+        }
+        line(g, "deathpoint", label, g.getScaledWindowWidth() / 2 - 60, 26, Modules.on("deathpoint") && (here || editing));
     }
 
     private static void fps(DrawContext g, MinecraftClient client) {

@@ -6,7 +6,7 @@ import java.util.List;
 /** Одна функция клиента: переключатель и её настройки. */
 public final class Module {
     public enum Category {
-        PVP("PvP"), PVE("PvE"), VISUAL("Визуалы"), OPT("Оптимизация");
+        PVP("PvP"), PVE("PvE"), VISUAL("Визуалы"), OPT("Оптимизация"), HUD("HUD"), CAMERA("Камера");
         public final String title;
         Category(String title) { this.title = title; }
     }

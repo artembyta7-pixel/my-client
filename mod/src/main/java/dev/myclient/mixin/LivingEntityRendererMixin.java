@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Белая обводка видимых существ и поза взлетающего после убийства. */
 @Mixin(LivingEntityRenderer.class)
@@ -17,5 +18,13 @@ public class LivingEntityRendererMixin {
     private void myclient$pose(LivingEntity entity, LivingEntityRenderState state, float tickProgress, CallbackInfo ci) {
         if (World3D.outline(entity)) state.outlineColor = 0xFFFFFFFF;
         World3D.pose(entity, state);
+    }
+
+    /** «Свой ник»: надпись над собой от третьего лица. */
+    @Inject(method = "hasLabel(Lnet/minecraft/entity/LivingEntity;D)Z", at = @At("HEAD"), cancellable = true)
+    private void myclient$ownName(LivingEntity entity, double distance, CallbackInfoReturnable<Boolean> cir) {
+        var client = net.minecraft.client.MinecraftClient.getInstance();
+        if (entity == client.player && client.currentScreen == null && dev.myclient.Modules.on("nametag")
+                && !client.options.getPerspective().isFirstPerson()) cir.setReturnValue(true);
     }
 }

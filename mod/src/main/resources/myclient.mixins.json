@@ -18,7 +18,11 @@
     "DrawContextMixin",
     "LivingEntityMixin",
     "SimpleOptionMixin",
-    "GameOptionsMixin"
+    "GameOptionsMixin",
+    "ClientWorldMixin",
+    "CameraMixin",
+    "InGameHudMixin",
+    "HeldItemRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

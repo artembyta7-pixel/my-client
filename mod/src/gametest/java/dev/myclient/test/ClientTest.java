@@ -154,6 +154,40 @@ public class ClientTest implements FabricClientGameTest {
             context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
             context.waitForScreen(null);
 
+            // Новые разделы: HUD и Камера.
+            context.runOnClient(client -> client.setScreen(new dev.myclient.MenuScreen(null)));
+            context.waitTicks(20);
+            category(context, 4);
+            clickCard(context, "keys");
+            check(context, "включаются клавиши на экране", () -> Modules.get("keys").enabled);
+            context.takeScreenshot("8-hud-menu");
+            category(context, 5);
+            context.takeScreenshot("8-camera-menu");
+            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            context.waitForScreen(null);
+            context.runOnClient(client -> {
+                for (String id : new String[]{"coords", "ping", "saturation", "cooldowns", "pickups", "deathpoint",
+                        "crosshair", "hand", "aspect", "zoom", "time"}) Modules.get(id).enabled = true;
+            });
+            world.getServer().runCommand("give @p ender_pearl 3");
+            context.waitTicks(30);
+            context.takeScreenshot("8a-hud");
+            context.getInput().holdKey(GLFW.GLFW_KEY_C);
+            context.waitTicks(20);
+            context.takeScreenshot("8b-zoom");
+            context.getInput().releaseKey(GLFW.GLFW_KEY_C);
+            context.runOnClient(client -> client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_FRONT));
+            context.runOnClient(client -> Modules.get("nametag").enabled = true);
+            context.waitTicks(20);
+            context.takeScreenshot("8c-nametag");
+            context.runOnClient(client -> {
+                client.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON);
+                for (String id : new String[]{"keys", "coords", "ping", "saturation", "cooldowns", "pickups", "deathpoint",
+                        "crosshair", "hand", "aspect", "zoom", "time", "nametag"}) Modules.get(id).enabled = false;
+            });
+            world.getServer().runCommand("clear @p ender_pearl");
+            context.waitTicks(30);
+
             // Пять небес по очереди.
             world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 90 -25");
             context.waitTicks(40);

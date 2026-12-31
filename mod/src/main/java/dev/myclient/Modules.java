@@ -54,6 +54,31 @@ public final class Modules {
                 .choice("quality", "Качество", 0, "Быстро", "Средне", "Красиво")
                 .choice("blocks", "Блоки", 1, "Обычные", "Зеркальные"));
         add(new Module("fps_hud", "Показ FPS", "Кадры в секунду на экране", Category.OPT));
+
+        add(new Module("keys", "Клавиши", "WASD, мышь и клики в секунду", Category.HUD));
+        add(new Module("coords", "Координаты", "Где ты и куда смотришь", Category.HUD));
+        add(new Module("ping", "Пинг и время", "Задержка и часы", Category.HUD));
+        add(new Module("saturation", "Сытость", "Еда и скрытое насыщение", Category.HUD));
+        add(new Module("cooldowns", "Кулдауны", "Что сейчас перезаряжается", Category.HUD));
+        add(new Module("pickups", "Подбор предметов", "Что только что подобрал", Category.HUD));
+        add(new Module("deathpoint", "Метка смерти", "Сколько идти до вещей", Category.HUD));
+
+        add(new Module("zoom", "Zoom", "Приближает, пока держишь C", Category.CAMERA)
+                .slider("power", "Во сколько раз", 2, 8, 1, 4)
+                .bind(org.lwjgl.glfw.GLFW.GLFW_KEY_C));
+        add(new Module("time", "Время суток", "Видишь только ты", Category.CAMERA)
+                .choice("type", "Время", 1, "День", "Закат", "Ночь", "Рассвет"));
+        add(new Module("crosshair", "Прицел", "Свой белый прицел", Category.CAMERA)
+                .choice("style", "Вид", 0, "Крест", "Точка", "Кольцо")
+                .slider("size", "Размер", 2, 8, 1, 4));
+        add(new Module("hand", "Вид руки", "Положение и размер в руке", Category.CAMERA)
+                .slider("x", "Вбок", -0.6, 0.6, 0.1, 0.1)
+                .slider("y", "Вверх", -0.6, 0.6, 0.1, -0.1)
+                .slider("z", "Дальше", -0.6, 0.6, 0.1, -0.2)
+                .slider("size", "Размер", 0.4, 1.5, 0.1, 0.8));
+        add(new Module("aspect", "Растяг", "Растягивает картинку", Category.CAMERA)
+                .slider("width", "Ширина, %", 100, 160, 5, 130));
+        add(new Module("nametag", "Свой ник", "Твой ник над головой по F5", Category.CAMERA));
     }
 
     /** Идёт запись options.txt: яркость в это время настоящая. */

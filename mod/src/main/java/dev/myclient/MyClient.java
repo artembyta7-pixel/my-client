@@ -53,5 +53,6 @@ public final class MyClient implements ClientModInitializer {
         Tweaks.tick(client);
         Shaders.tick(client);
         World3D.tick(client);
+        Extras.tick(client);
     }
 }

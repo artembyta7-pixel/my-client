@@ -32,7 +32,7 @@ final class Binds {
             if (!pressed || client.currentScreen != null) continue;
             if (m.id.equals("swap")) {
                 if (m.enabled) swap(client);
-            } else {
+            } else if (!m.id.equals("zoom")) {
                 m.enabled = !m.enabled;
                 Modules.save();
             }
