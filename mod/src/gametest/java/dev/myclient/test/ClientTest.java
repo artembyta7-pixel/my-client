@@ -331,6 +331,20 @@ public class ClientTest implements FabricClientGameTest {
             context.runOnClient(client -> Modules.get("particles").enabled = true);
             context.waitTicks(160);
             context.takeScreenshot("9h-particles");
+            // «Яркость» ночью: с графикой и без.
+            context.runOnClient(client -> {
+                Modules.get("particles").enabled = false;
+                Modules.get("bright").enabled = true;
+            });
+            context.waitTicks(40);
+            context.takeScreenshot("9i-bright-shaders");
+            context.runOnClient(client -> Modules.get("graphics").enabled = false);
+            context.waitTicks(100);
+            context.takeScreenshot("9i-bright-vanilla");
+            context.runOnClient(client -> {
+                client.options.write();
+                Modules.get("bright").enabled = false;
+            });
             context.runOnClient(client -> {
                 client.options.hudHidden = false;
                 Modules.get("graphics").enabled = false;

@@ -36,6 +36,7 @@ public final class Modules {
 
         add(new Module("sky", "Небо", "Пять своих небес", Category.VISUAL)
                 .choice("type", "Небо", 0, "Аврора", "Закат", "Звёздная ночь", "Космос", "Белая луна"));
+        add(new Module("bright", "Яркость", "Видно в темноте", Category.VISUAL));
         add(new Module("particles", "Частицы", "Белые полумесяцы в воздухе", Category.VISUAL));
         add(new Module("hat", "Китайская шляпа", "Белая неоновая", Category.VISUAL));
         add(new Module("tracking", "Неоновые ромбы", "Нимб и ромбы у цели", Category.VISUAL));
@@ -54,6 +55,9 @@ public final class Modules {
                 .choice("blocks", "Блоки", 1, "Обычные", "Зеркальные"));
         add(new Module("fps_hud", "Показ FPS", "Кадры в секунду на экране", Category.OPT));
     }
+
+    /** Идёт запись options.txt: яркость в это время настоящая. */
+    public static boolean savingOptions;
 
     private Modules() {}
 

@@ -16,7 +16,9 @@
     "SkyRenderingMixin",
     "FogRendererMixin",
     "DrawContextMixin",
-    "LivingEntityMixin"
+    "LivingEntityMixin",
+    "SimpleOptionMixin",
+    "GameOptionsMixin"
   ],
   "injectors": {
     "defaultRequire": 1
