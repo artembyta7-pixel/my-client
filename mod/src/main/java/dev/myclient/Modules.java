@@ -68,13 +68,6 @@ public final class Modules {
 
     public static double num(String id, String key) { return ALL.get(id).num(key); }
 
-    /** Цвет по номеру из списка. shift сдвигает радугу вдоль фигуры. */
-    public static int color(int index, float shift) {
-        if (index < COLORS.length) return COLORS[Math.max(0, index)];
-        float hue = (System.currentTimeMillis() % 3000) / 3000f + shift;
-        return java.awt.Color.HSBtoRGB(hue - (float) Math.floor(hue), 0.85f, 1f) & 0xFFFFFF;
-    }
-
     private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("moonvisuals.json"); }
 
     public static void load() {
