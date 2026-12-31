@@ -42,8 +42,13 @@ public final class World3D {
         final LivingEntity body;
         final Vec3d at;
         final float yaw;
-        final long born = System.currentTimeMillis();
+        final int born = ticks;
         boolean burst;
+
+        /** Секунды с удара, по игровым тикам: не зависят от частоты кадров. */
+        double age() {
+            return (ticks - born + MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false)) / 20.0;
+        }
 
         Ghost(LivingEntity body) {
             this.body = body;
@@ -55,7 +60,7 @@ public final class World3D {
     private record Ring(Vec3d at, long born) {}
 
     private static final double RISE = 2.6;
-    private static final long KILL_TIME = 2100;
+    private static final double KILL_TIME = 2.1;
     private static final List<Ghost> GHOSTS = new ArrayList<>();
     private static final List<Ring> RINGS = new ArrayList<>();
     private static final ArrayDeque<Vec3d> TRAIL = new ArrayDeque<>();
@@ -95,8 +100,7 @@ public final class World3D {
 
     /** Модели убитых, которые нужно добавить в кадр. */
     public static List<LivingEntity> ghosts() {
-        long now = System.currentTimeMillis();
-        GHOSTS.removeIf(g -> now - g.born > KILL_TIME);
+        GHOSTS.removeIf(g -> g.age() > KILL_TIME);
         List<LivingEntity> list = new ArrayList<>();
         for (Ghost g : GHOSTS) list.add(g.body);
         return list;
@@ -106,7 +110,7 @@ public final class World3D {
     public static void pose(LivingEntity e, LivingEntityRenderState state) {
         for (Ghost g : GHOSTS) {
             if (g.body != e) continue;
-            double t = (System.currentTimeMillis() - g.born) / 1000.0;
+            double t = g.age();
             double up = 1 - Math.pow(1 - Math.min(1, t / 1.1), 3);
             float burst = (float) Math.max(0, Math.min(1, (t - 0.9) / 1.2));
             state.x = g.at.x;
@@ -372,12 +376,11 @@ public final class World3D {
         if (++ticks % 10 == 0) scan(client);
 
         // Убитые: пока тело распадается, из него летят искры.
-        long now = System.currentTimeMillis();
         for (Ghost g : GHOSTS) {
-            double t = (now - g.born) / 1000.0;
+            double t = g.age();
             if (t < 0.9) continue;
             Vec3d at = g.at.add(0, RISE + g.body.getHeight() * 0.5, 0);
-            for (int i = 0; i < (g.burst ? 6 : 50); i++) {
+            for (int i = 0; i < (g.burst ? 3 : 24); i++) {
                 spark(client, at, RANDOM.nextGaussian() * 0.11, RANDOM.nextGaussian() * 0.11, RANDOM.nextGaussian() * 0.11);
             }
             g.burst = true;

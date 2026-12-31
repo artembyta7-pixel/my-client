@@ -45,12 +45,25 @@ final class Shaders {
             if (on) say(client, "Нет файлов графики: нажмите в лаунчере «Проверить файлы».");
             return;
         }
+        if (on) options();
         Class<?> iris = Class.forName("net.irisshaders.iris.Iris");
         Object config = iris.getMethod("getIrisConfig").invoke(null);
         if (on) config.getClass().getMethod("setShaderPackName", String.class).invoke(config, PACK);
         config.getClass().getMethod("setShadersEnabled", boolean.class).invoke(config, on);
         config.getClass().getMethod("save").invoke(config);
         iris.getMethod("reload").invoke(null);
+    }
+
+    /** Настройки набора для более заметных отражений. Свои настройки игрока не перезаписываются. */
+    private static void options() {
+        var file = FabricLoader.getInstance().getGameDir().resolve("shaderpacks").resolve(PACK + ".txt");
+        if (Files.exists(file)) return;
+        try {
+            Files.writeString(file, "BLOCK_REFLECT_QUALITY=3\nWATER_REFLECT_QUALITY=2\nREFLECTION_RES=1.0\n"
+                    + "GENERATED_NORMALS=true\nCOATED_TEXTURES=true\n");
+        } catch (java.io.IOException e) {
+            MyClient.LOG.warn("Настройки графики не записаны", e);
+        }
     }
 
     private static void say(MinecraftClient client, String text) {

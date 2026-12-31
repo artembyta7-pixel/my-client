@@ -234,10 +234,10 @@ public class ClientTest implements FabricClientGameTest {
             world.getServer().runCommand("data merge entity @e[type=pig,limit=1] {Health:1f}");
             context.waitTicks(30);
             context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
-            context.waitTicks(12);
+            context.waitTicks(9);
             check(context, "эффект убийства", () -> dev.myclient.World3D.kills() > 0);
             context.takeScreenshot("7-kill");
-            context.waitTicks(14);
+            context.waitTicks(17);
             context.takeScreenshot("7b-kill-burst");
             check(context, "модель убитого разлетается", () -> dev.myclient.World3D.bursts() > 0);
 
@@ -296,6 +296,18 @@ public class ClientTest implements FabricClientGameTest {
             context.runOnClient(client -> Modules.get("sky").enabled = false);
             context.waitTicks(20);
             context.takeScreenshot("9d-graphics");
+
+            // Неон поверх шейдеров: шляпа, шлейф, рамка блока и ромбы.
+            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 20");
+            context.runOnClient(client -> client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK));
+            context.waitTicks(40);
+            context.takeScreenshot("9e-graphics-hat");
+            context.runOnClient(client -> client.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON));
+            world.getServer().runCommand("execute at @p run summon pig ~ ~ ~3 {NoAI:1b,Silent:1b}");
+            world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 0 20");
+            context.waitTicks(40);
+            context.takeScreenshot("9f-graphics-pig");
+            world.getServer().runCommand("kill @e[type=pig]");
             context.runOnClient(client -> Modules.get("graphics").enabled = false);
             context.waitTicks(100);
 

@@ -65,7 +65,7 @@ final class Hud {
         float health = aimed != null ? aimed.getHealth() : 20, max = aimed != null ? Math.max(1, aimed.getMaxHealth()) : 20;
         String hp = String.format("%.1f / %.0f", health, max);
         int w = Math.max(100, width(name) + width(hp) + 24);
-        element(g, "target", g.getScaledWindowWidth() / 2 - w / 2, g.getScaledWindowHeight() / 2 + 18, w, 28,
+        element(g, "target", g.getScaledWindowWidth() / 2 - w / 2, g.getScaledWindowHeight() / 2 + 46, w, 28,
                 Modules.on("targethud") && (aimed != null || editing), () -> {
             text(g, name, 7, 6, WHITE);
             text(g, hp, w - 7 - width(hp), 6, MUTED);
