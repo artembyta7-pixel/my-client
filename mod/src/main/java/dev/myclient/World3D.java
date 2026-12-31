@@ -8,7 +8,8 @@ import net.minecraft.client.render.DrawStyle;
 import net.minecraft.client.render.entity.state.LivingEntityRenderState;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.particle.DustParticleEffect;
+import net.minecraft.particle.BlockStateParticleEffect;
+import net.minecraft.block.Blocks;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.world.RaycastContext;
 import net.minecraft.entity.Entity;
@@ -308,12 +309,13 @@ public final class World3D {
         return particle;
     }
 
-    /** Песчинка: маленькая светлая крошка пыли. */
+    /** Песчинка: крошка самого песка, сыплется вниз. */
     private static void grain(MinecraftClient client, Vec3d at, double spread, double height) {
         Vec3d from = at.add(RANDOM.nextGaussian() * spread, (RANDOM.nextDouble() - 0.5) * height, RANDOM.nextGaussian() * spread);
-        var particle = client.particleManager.addParticle(new DustParticleEffect(0xF2EBDD, 0.55f), from.x, from.y, from.z, 0, 0, 0);
+        var particle = client.particleManager.addParticle(new BlockStateParticleEffect(ParticleTypes.BLOCK, Blocks.SAND.getDefaultState()), from.x, from.y, from.z, 0, 0, 0);
         if (particle == null) return;
-        particle.setVelocity(RANDOM.nextGaussian() * 0.05, RANDOM.nextGaussian() * 0.04 - 0.015, RANDOM.nextGaussian() * 0.05);
+        particle.scale(0.6f);
+        particle.setVelocity(RANDOM.nextGaussian() * 0.07, RANDOM.nextGaussian() * 0.07 + 0.04, RANDOM.nextGaussian() * 0.07);
         particle.setMaxAge(24 + RANDOM.nextInt(24));
     }
 
@@ -336,8 +338,8 @@ public final class World3D {
         }
         if (client.isPaused()) return;
         if (Modules.on("particles")) {
-            // Редко и по всей округе: полумесяц раз в два тика в квадрате 64×64, живёт 5–8 секунд.
-            if (p.age % 2 == 0) {
+            // Редко и по всей округе: один полумесяц за тик в квадрате 64×64, живёт 5–8 секунд.
+            {
                 Vec3d at = p.getEntityPos().add(RANDOM.nextDouble() * 64 - 32, RANDOM.nextDouble() * 16 - 2, RANDOM.nextDouble() * 64 - 32);
                 var particle = spark(client, at, RANDOM.nextGaussian() * 0.008, 0.006, RANDOM.nextGaussian() * 0.008);
                 if (particle != null) particle.setMaxAge(100 + RANDOM.nextInt(60));
@@ -363,7 +365,7 @@ public final class World3D {
             double t = g.age();
             if (t < 0.9) continue;
             Vec3d at = g.at.add(0, RISE + g.body.getHeight() * 0.5, 0);
-            for (int i = 0; i < (g.burst ? 14 : 160); i++) {
+            for (int i = 0; i < (g.burst ? 18 : 220); i++) {
                 grain(client, at, g.body.getWidth() * 0.35, g.body.getHeight());
             }
             g.burst = true;
