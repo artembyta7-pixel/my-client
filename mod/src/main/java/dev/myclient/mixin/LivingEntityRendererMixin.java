@@ -24,7 +24,7 @@ public class LivingEntityRendererMixin {
     @Inject(method = "hasLabel(Lnet/minecraft/entity/LivingEntity;D)Z", at = @At("HEAD"), cancellable = true)
     private void myclient$ownName(LivingEntity entity, double distance, CallbackInfoReturnable<Boolean> cir) {
         var client = net.minecraft.client.MinecraftClient.getInstance();
-        if (entity == client.player && client.currentScreen == null && dev.myclient.Modules.on("nametag")
+        if (entity == client.player && client.currentScreen == null && dev.myclient.Modules.on("nametag") && !dev.myclient.Modules.on("streamer")
                 && !client.options.getPerspective().isFirstPerson()) cir.setReturnValue(true);
     }
 }

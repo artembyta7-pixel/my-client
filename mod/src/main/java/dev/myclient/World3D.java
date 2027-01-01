@@ -409,6 +409,44 @@ public final class World3D {
         GizmoDrawing.quad(d, c, b, a, DrawStyle.filled(color));
     }
 
+    /** Два крыла за спиной из неоновых линий, медленно машут. */
+    private static void wings(ClientPlayerEntity p, float tick) {
+        float body = p.lastBodyYaw + (p.bodyYaw - p.lastBodyYaw) * tick;
+        double yaw = Math.toRadians(body);
+        Vec3d back = new Vec3d(Math.sin(yaw), 0, -Math.cos(yaw)), right = new Vec3d(-Math.cos(yaw), 0, -Math.sin(yaw));
+        Vec3d root = p.getLerpedPos(tick).add(0, p.isSneaking() ? 1.0 : 1.3, 0).add(back.multiply(0.18));
+        double flap = 0.45 + Math.sin((p.age + tick) * 0.13) * 0.22;
+        // Контур крыла: вбок и вверх (u, v).
+        double[][] shape = {{0.05, 0}, {0.35, 0.4}, {0.8, 0.62}, {1.15, 0.55}, {0.92, 0.22}, {1.0, -0.05}, {0.7, -0.08},
+                {0.72, -0.36}, {0.42, -0.26}, {0.36, -0.55}, {0.15, -0.28}, {0.05, 0}};
+        for (int side = -1; side <= 1; side += 2) {
+            Vec3d out = right.multiply(side * Math.cos(flap)).add(back.multiply(Math.sin(flap)));
+            Vec3d previous = null;
+            for (double[] point : shape) {
+                Vec3d next = root.add(out.multiply(point[0])).add(0, point[1], 0);
+                if (previous != null) {
+                    neon(previous, next, 0.9f, 2f);
+                    quad(root, previous, next, root, argb(0.14f, 0xFFFFFF));
+                }
+                previous = next;
+            }
+        }
+    }
+
+    /** Три наклонных кольца, которые кружатся вокруг игрока. */
+    private static void aura(ClientPlayerEntity p, float tick) {
+        Vec3d c = p.getLerpedPos(tick);
+        double time = (p.age + tick) * 0.09;
+        for (int k = 0; k < 3; k++) {
+            double start = time + k * Math.PI * 2 / 3, height = 0.9 + Math.sin(time * 0.6 + k * 2) * 0.7;
+            for (int i = 0; i < 10; i++) {
+                double a = start + i * 0.17, b = a + 0.17;
+                neon(around(c, 0.75, a, height + Math.sin(a) * 0.15), around(c, 0.75, b, height + Math.sin(b) * 0.15),
+                        i / 10f, 2f);
+            }
+        }
+    }
+
     static void draw() {
         MinecraftClient client = MinecraftClient.getInstance();
         ClientPlayerEntity p = client.player;
@@ -420,6 +458,10 @@ public final class World3D {
             if (Modules.on("hat")) hats(client, tick);
             if (Modules.on("rings")) rings();
             if (Modules.on("trail")) trail(client);
+            if (!client.options.getPerspective().isFirstPerson()) {
+                if (Modules.on("wings")) wings(p, tick);
+                if (Modules.on("aura")) aura(p, tick);
+            }
             if (Modules.on("overlay")) overlay(client);
             if (Modules.on("preview")) preview(client);
         }

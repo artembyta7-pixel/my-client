@@ -13,6 +13,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Свой белый прицел вместо обычного. */
 @Mixin(InGameHud.class)
 public class InGameHudMixin {
+    /** «Режим стримера»: боковая таблица сервера не показывается. */
+    @Inject(method = "renderScoreboardSidebar(Lnet/minecraft/client/gui/DrawContext;Lnet/minecraft/client/render/RenderTickCounter;)V",
+            at = @At("HEAD"), cancellable = true)
+    private void myclient$noSidebar(DrawContext g, RenderTickCounter counter, CallbackInfo ci) {
+        if (Modules.on("streamer")) ci.cancel();
+    }
+
     @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
     private void myclient$crosshair(DrawContext g, RenderTickCounter counter, CallbackInfo ci) {
         if (!Modules.on("crosshair")) return;

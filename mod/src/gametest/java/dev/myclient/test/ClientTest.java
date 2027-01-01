@@ -201,6 +201,27 @@ public class ClientTest implements FabricClientGameTest {
             world.getServer().runCommand("clear @p ender_pearl");
             context.waitTicks(30);
 
+            // Вторая пачка: крылья, аура, знак, список, тотемы, уведомления.
+            context.runOnClient(client -> {
+                for (String id : new String[]{"notify", "watermark", "totems", "damage", "wings", "aura", "hurtcam",
+                        "lowfire", "nofog", "streamer", "respawn"}) Modules.get(id).enabled = true;
+            });
+            context.waitTicks(5);
+            context.runOnClient(client -> {
+                Modules.get("binds").enabled = true;
+                client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+            });
+            context.waitTicks(20);
+            context.takeScreenshot("8e-wings");
+            context.runOnClient(client -> {
+                client.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON);
+                Modules.get("binds").enabled = false;
+                Modules.get("notify").enabled = false;
+                for (String id : new String[]{"watermark", "totems", "damage", "wings", "aura", "hurtcam",
+                        "lowfire", "nofog", "streamer", "respawn"}) Modules.get(id).enabled = false;
+            });
+            context.waitTicks(10);
+
             // Пять небес по очереди.
             world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 90 -25");
             context.waitTicks(40);

@@ -22,7 +22,9 @@
     "ClientWorldMixin",
     "CameraMixin",
     "InGameHudMixin",
-    "HeldItemRendererMixin"
+    "HeldItemRendererMixin",
+    "OverlayMixin",
+    "FogDistanceMixin"
   ],
   "injectors": {
     "defaultRequire": 1

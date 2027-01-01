@@ -63,6 +63,22 @@ public final class Modules {
         add(new Module("pickups", "Подбор предметов", "Что только что подобрал", Category.HUD));
         add(new Module("deathpoint", "Метка смерти", "Сколько идти до вещей", Category.HUD));
 
+        add(new Module("watermark", "Водяной знак", "Moon Visuals и твой ник", Category.HUD));
+        add(new Module("binds", "Список функций", "Что сейчас включено", Category.HUD));
+        add(new Module("totems", "Счётчик тотемов", "Сколько тотемов осталось", Category.HUD));
+        add(new Module("damage", "Цифры урона", "Сколько снял ударом", Category.HUD));
+        add(new Module("notify", "Уведомления", "Пишет, что включил и выключил", Category.HUD));
+
+        add(new Module("streamer", "Режим стримера", "Прячет координаты, ник и таблицу", Category.PVE));
+        add(new Module("respawn", "Авто-возрождение", "Возрождает через секунду", Category.PVE));
+
+        add(new Module("wings", "Крылья", "Белые неоновые, по F5", Category.VISUAL));
+        add(new Module("aura", "Аура", "Кольца вокруг тебя, по F5", Category.VISUAL));
+
+        add(new Module("hurtcam", "Без тряски урона", "Камера не дёргается от удара", Category.CAMERA));
+        add(new Module("lowfire", "Низкий огонь", "Огонь не закрывает экран", Category.CAMERA));
+        add(new Module("nofog", "Без тумана", "Чистая даль на воздухе", Category.CAMERA));
+
         add(new Module("zoom", "Zoom", "Приближает, пока держишь C", Category.CAMERA)
                 .slider("power", "Во сколько раз", 2, 8, 1, 4)
                 .bind(org.lwjgl.glfw.GLFW.GLFW_KEY_C));

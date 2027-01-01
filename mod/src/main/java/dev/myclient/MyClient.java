@@ -29,6 +29,7 @@ public final class MyClient implements ClientModInitializer {
         });
         WorldRenderEvents.END_EXTRACTION.register(context -> World3D.draw());
         Editor.register();
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.MODIFY_GAME.register(Extras::hideName);
         TitleMenu.register();
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
     }

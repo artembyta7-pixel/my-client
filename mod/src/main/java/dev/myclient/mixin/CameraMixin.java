@@ -20,6 +20,12 @@ public class CameraMixin {
         if (zoom > 1.001f) cir.setReturnValue(cir.getReturnValueF() / zoom);
     }
 
+    @Inject(method = "tiltViewWhenHurt", at = @At("HEAD"), cancellable = true)
+    private void myclient$steady(net.minecraft.client.util.math.MatrixStack matrices, float tickProgress,
+                                 org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        if (Modules.on("hurtcam")) ci.cancel();
+    }
+
     @Inject(method = "getBasicProjectionMatrix", at = @At("RETURN"))
     private void myclient$stretch(float fovDegrees, CallbackInfoReturnable<Matrix4f> cir) {
         if (!Modules.on("aspect")) return;

@@ -65,6 +65,71 @@ final class Hud {
         cooldowns(g, client, editing);
         pickups(g, client, editing);
         deathpoint(g, client, editing);
+        watermark(g, client);
+        modules(g, client);
+        totems(g, client);
+        damage(g, client);
+        notices(g);
+    }
+
+    private static void watermark(DrawContext g, MinecraftClient client) {
+        String name = Modules.on("streamer") ? "Стример" : client.player.getGameProfile().name();
+        String label = "Moon Visuals, " + name;
+        line(g, "watermark", label, g.getScaledWindowWidth() / 2 - 60 - width(label), 4, Modules.on("watermark"));
+    }
+
+    private static void modules(DrawContext g, MinecraftClient client) {
+        List<String> names = new ArrayList<>();
+        int w = 60;
+        for (Module m : Modules.all()) {
+            if (!m.enabled || m.id.equals("binds")) continue;
+            names.add(m.key > 0 ? m.name + " [" + Binds.name(m.key) + "]" : m.name);
+            w = Math.max(w, width(names.getLast()) + 14);
+            if (names.size() == 12) break;
+        }
+        int width = w;
+        element(g, "modules", g.getScaledWindowWidth() / 2 + 110, 30, width, Math.max(1, names.size()) * 11 + 8,
+                Modules.on("binds"), () -> {
+            for (int i = 0; i < names.size(); i++) text(g, names.get(i), 7, 5 + i * 11, WHITE);
+        });
+    }
+
+    private static void totems(DrawContext g, MinecraftClient client) {
+        int count = 0;
+        var inventory = client.player.getInventory();
+        for (int i = 0; i < inventory.size(); i++) {
+            if (inventory.getStack(i).isOf(net.minecraft.item.Items.TOTEM_OF_UNDYING)) count += inventory.getStack(i).getCount();
+        }
+        String label = Integer.toString(count);
+        var icon = new ItemStack(net.minecraft.item.Items.TOTEM_OF_UNDYING);
+        element(g, "totems", g.getScaledWindowWidth() / 2 + 96, g.getScaledWindowHeight() - 24,
+                width(label) + 30, 20, Modules.on("totems"), () -> {
+            g.drawItem(icon, 4, 2);
+            text(g, label, 23, 6, WHITE);
+        });
+    }
+
+    /** Цифры у прицела всплывают и гаснут. */
+    private static void damage(DrawContext g, MinecraftClient client) {
+        if (!Modules.on("damage")) return;
+        long now = System.currentTimeMillis();
+        for (var d : Fight.DAMAGE) {
+            float age = Math.min(1f, (now - d.at()) / 900f);
+            int alpha = Math.max(8, Math.round(255 * (1 - age * age)));
+            String label = "-" + String.format("%.1f", d.amount());
+            g.drawTextWithShadow(client.textRenderer, Ui.text(label), g.getScaledWindowWidth() / 2 + 10,
+                    g.getScaledWindowHeight() / 2 - 12 - Math.round(age * 16), alpha << 24 | 0xFFFFFF);
+        }
+    }
+
+    private static void notices(DrawContext g) {
+        int y = g.getScaledWindowHeight() - 62;
+        for (var toast : Extras.TOASTS) {
+            int w = width(toast.text()) + 14, x = g.getScaledWindowWidth() - w - 6;
+            Glass.panel(g, x, y, w, 16, 7, Glass.BODY, 1f);
+            text(g, toast.text(), x + 7, y + 4, WHITE);
+            y -= 19;
+        }
     }
 
     private static final java.util.ArrayDeque<Long> LEFT = new java.util.ArrayDeque<>(), RIGHT = new java.util.ArrayDeque<>();
@@ -113,7 +178,7 @@ final class Hud {
             case WEST -> "запад";
             default -> "восток";
         };
-        line(g, "coords", pos.getX() + " " + pos.getY() + " " + pos.getZ() + ", " + side,
+        line(g, "coords", Modules.on("streamer") ? "Координаты скрыты" : pos.getX() + " " + pos.getY() + " " + pos.getZ() + ", " + side,
                 6, g.getScaledWindowHeight() / 2 - 22, Modules.on("coords"));
     }
 
@@ -169,7 +234,7 @@ final class Hud {
 
     private static void deathpoint(DrawContext g, MinecraftClient client, boolean editing) {
         var at = Extras.death;
-        boolean here = at != null && client.player.getEntityWorld().getRegistryKey() == Extras.deathWorld;
+        boolean here = !Modules.on("streamer") && at != null && client.player.getEntityWorld().getRegistryKey() == Extras.deathWorld;
         String label = "Смерть: нет метки";
         if (here) {
             double dx = at.x - client.player.getX(), dz = at.z - client.player.getZ();

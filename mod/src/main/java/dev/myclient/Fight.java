@@ -21,9 +21,16 @@ final class Fight {
     static void attack(MinecraftClient client, Entity entity) {
         if (!(entity instanceof LivingEntity target) || entity instanceof ArmorStandEntity) return;
         HITS.put(target, System.currentTimeMillis());
+        HEALTH.putIfAbsent(target, target.getHealth());
         if (Modules.on("sparks")) World3D.sparks(client, target);
         if (Modules.on("hitsound") && (Modules.num("hitsound", "who") == 1 || target instanceof PlayerEntity)) play(client);
     }
+
+    /** Снятое здоровье и время, когда это случилось. */
+    record Damage(float amount, long at) {}
+
+    static final java.util.List<Damage> DAMAGE = new java.util.ArrayList<>();
+    private static final Map<LivingEntity, Float> HEALTH = new HashMap<>();
 
     static void play(MinecraftClient client) {
         if (client.player == null) return;
@@ -49,6 +56,15 @@ final class Fight {
             return;
         }
         long now = System.currentTimeMillis();
+        DAMAGE.removeIf(d -> now - d.at > 900);
+        HEALTH.entrySet().removeIf(e -> {
+            LivingEntity target = e.getKey();
+            if (target.getEntityWorld() != client.world || !HITS.containsKey(target)) return true;
+            float lost = e.getValue() - target.getHealth();
+            if (lost > 0.05f) DAMAGE.add(new Damage(lost, now));
+            e.setValue(target.getHealth());
+            return target.getHealth() <= 0;
+        });
         HITS.entrySet().removeIf(e -> {
             LivingEntity target = e.getKey();
             if (target.getEntityWorld() != client.world || now - e.getValue() > 5000) return true;

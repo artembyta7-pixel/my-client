@@ -39,7 +39,35 @@ public final class Extras {
         return new long[]{6000, 12500, 18000, 23200}[(int) Modules.num("time", "type")];
     }
 
+    /** Уведомление о включении или выключении. */
+    record Toast(String text, long at) {}
+
+    static final List<Toast> TOASTS = new ArrayList<>();
+    private static final Map<String, Boolean> STATES = new HashMap<>();
+    private static int deadTicks;
+
+    private static void notices() {
+        long now = System.currentTimeMillis();
+        TOASTS.removeIf(t -> now - t.at > 2000);
+        for (Module m : Modules.all()) {
+            Boolean old = STATES.put(m.id, m.enabled);
+            if (old == null || old == m.enabled || !Modules.on("notify")) continue;
+            TOASTS.add(new Toast(m.name + (m.enabled ? " включено" : " выключено"), now));
+            while (TOASTS.size() > 4) TOASTS.remove(0);
+        }
+    }
+
+    /** «Режим стримера»: свой ник в сообщениях сервера заменяется словом «Стример». */
+    static net.minecraft.text.Text hideName(net.minecraft.text.Text message, boolean overlay) {
+        var player = MinecraftClient.getInstance().player;
+        if (player == null || !Modules.on("streamer")) return message;
+        String name = player.getGameProfile().name();
+        String text = message.getString();
+        return text.contains(name) ? net.minecraft.text.Text.literal(text.replace(name, "Стример")) : message;
+    }
+
     static void tick(MinecraftClient client) {
+        notices();
         var player = client.player;
         if (player == null) {
             before = null;
@@ -54,6 +82,11 @@ public final class Extras {
             deathWorld = player.getEntityWorld().getRegistryKey();
         }
         dead = now;
+        deadTicks = now ? deadTicks + 1 : 0;
+        if (deadTicks == 20 && Modules.on("respawn")) {
+            player.requestRespawn();
+            client.setScreen(null);
+        }
 
         long time = System.currentTimeMillis();
         PICKUPS.removeIf(p -> p.until < time);
