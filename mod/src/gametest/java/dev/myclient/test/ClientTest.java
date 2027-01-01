@@ -59,7 +59,7 @@ public class ClientTest implements FabricClientGameTest {
 
     private static void clickCard(ClientGameTestContext context, String id) {
         // Карточки ниже края меню сначала прокручиваются.
-        for (int i = 0; i < 12; i++) {
+        for (int i = 0; i < 40; i++) {
             int[] p = card(context, id);
             boolean visible = context.computeOnClient(c -> ((MenuScreen) c.currentScreen).visible(id));
             if (visible) {
@@ -130,22 +130,24 @@ public class ClientTest implements FabricClientGameTest {
             // Меню: карточки включаются настоящими кликами.
             menu(context);
             context.takeScreenshot("2-menu");
-            for (String id : new String[]{"swap", "hitsound", "inventory", "potions"}) {
+            for (String id : new String[]{"sky", "particles", "hat", "tracking", "esp", "kill", "sparks", "rings", "trail",
+                    "overlay"}) {
                 clickCard(context, id);
                 check(context, "включается " + id, () -> Modules.get(id).enabled);
             }
-            category(context, 1);
-            for (String id : new String[]{"overlay", "preview", "targethud", "durability"}) {
-                clickCard(context, id);
-                check(context, "включается " + id, () -> Modules.get(id).enabled);
-            }
-            context.takeScreenshot("2b-pve");
-            category(context, 2);
             context.takeScreenshot("2c-visual");
-            for (String id : new String[]{"sky", "particles", "hat", "tracking", "esp", "kill", "sparks", "rings", "trail"}) {
+            category(context, 1);
+            for (String id : new String[]{"targethud", "durability", "potions", "inventory"}) {
                 clickCard(context, id);
                 check(context, "включается " + id, () -> Modules.get(id).enabled);
             }
+            context.takeScreenshot("2b-hud");
+            category(context, 2);
+            for (String id : new String[]{"swap", "hitsound", "preview"}) {
+                clickCard(context, id);
+                check(context, "включается " + id, () -> Modules.get(id).enabled);
+            }
+            context.takeScreenshot("2d-utilities");
 
             category(context, 3);
             clickCard(context, "fps_hud");
@@ -154,19 +156,8 @@ public class ClientTest implements FabricClientGameTest {
             context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
             context.waitForScreen(null);
 
-            // Новые разделы: HUD и Камера.
-            context.runOnClient(client -> client.setScreen(new dev.myclient.MenuScreen(null)));
-            context.waitTicks(20);
-            category(context, 4);
-            clickCard(context, "keys");
-            check(context, "включаются клавиши на экране", () -> Modules.get("keys").enabled);
-            context.takeScreenshot("8-hud-menu");
-            category(context, 5);
-            context.takeScreenshot("8-camera-menu");
-            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
-            context.waitForScreen(null);
             context.runOnClient(client -> {
-                for (String id : new String[]{"coords", "ping", "saturation", "cooldowns", "pickups", "deathpoint",
+                for (String id : new String[]{"coords", "ping", "saturation", "cooldowns", "pickups",
                         "crosshair", "hand", "aspect", "zoom", "time"}) Modules.get(id).enabled = true;
             });
             world.getServer().runCommand("give @p ender_pearl 3");
@@ -195,7 +186,7 @@ public class ClientTest implements FabricClientGameTest {
             context.takeScreenshot("8c-nametag");
             context.runOnClient(client -> {
                 client.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON);
-                for (String id : new String[]{"keys", "coords", "ping", "saturation", "cooldowns", "pickups", "deathpoint",
+                for (String id : new String[]{"keys", "coords", "ping", "saturation", "cooldowns", "pickups",
                         "crosshair", "hand", "aspect", "zoom", "time", "nametag"}) Modules.get(id).enabled = false;
             });
             world.getServer().runCommand("clear @p ender_pearl");
@@ -221,6 +212,45 @@ public class ClientTest implements FabricClientGameTest {
                         "lowfire", "nofog", "streamer", "respawn"}) Modules.get(id).enabled = false;
             });
             context.waitTicks(10);
+
+            // Nimbus, Hit Color, превью шалкера и подсветка предметов.
+            world.getServer().runCommand("give @p shulker_box[container=[{slot:0,item:{id:\\"minecraft:diamond\\",count:5}},{slot:13,item:{id:\\"minecraft:ender_pearl\\",count:3}}]]");
+            world.getServer().runCommand("give @p totem_of_undying");
+            context.runOnClient(client -> {
+                for (String id : new String[]{"nimbus", "hitbubble", "hitcolor", "animations", "scope", "highlighter", "lockslot",
+                        "shulker"}) Modules.get(id).enabled = true;
+                client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+            });
+            context.waitTicks(20);
+            context.takeScreenshot("8f-nimbus");
+            context.runOnClient(client -> {
+                client.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON);
+                client.setScreen(new net.minecraft.client.gui.screen.ingame.InventoryScreen(client.player));
+            });
+            context.waitTicks(10);
+            // Курсор на шалкер: первый свободный слот панели после меча.
+            int[] shulker = context.computeOnClient(client -> {
+                var screen = (net.minecraft.client.gui.screen.ingame.InventoryScreen) client.currentScreen;
+                double scale = client.getWindow().getScaleFactor();
+                for (var slot : screen.getScreenHandler().slots) {
+                    if (!slot.getStack().getItem().toString().contains("shulker_box")) continue;
+                    int left = (client.getWindow().getScaledWidth() - 176) / 2, top = (client.getWindow().getScaledHeight() - 166) / 2;
+                    return new int[]{(int) ((left + slot.x + 8) * scale), (int) ((top + slot.y + 8) * scale)};
+                }
+                return new int[]{0, 0};
+            });
+            context.getInput().setCursorPos(shulker[0], shulker[1]);
+            context.waitTicks(5);
+            context.takeScreenshot("8g-shulker");
+            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            context.waitForScreen(null);
+            context.runOnClient(client -> {
+                for (String id : new String[]{"nimbus", "hitbubble", "animations", "scope", "highlighter", "lockslot",
+                        "shulker"}) Modules.get(id).enabled = false;
+            });
+            world.getServer().runCommand("clear @p shulker_box");
+            world.getServer().runCommand("clear @p totem_of_undying");
+            context.waitTicks(20);
 
             // Пять небес по очереди.
             world.getServer().runCommand("execute at @p run tp @p ~ ~ ~ 90 -25");

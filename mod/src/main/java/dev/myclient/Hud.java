@@ -64,7 +64,6 @@ final class Hud {
         saturation(g, client);
         cooldowns(g, client, editing);
         pickups(g, client, editing);
-        deathpoint(g, client, editing);
         watermark(g, client);
         modules(g, client);
         totems(g, client);
@@ -230,20 +229,6 @@ final class Hud {
                 text(g, "+" + p.count() + " " + p.stack().getName().getString(), 24, 7 + i * 18, WHITE);
             }
         });
-    }
-
-    private static void deathpoint(DrawContext g, MinecraftClient client, boolean editing) {
-        var at = Extras.death;
-        boolean here = !Modules.on("streamer") && at != null && client.player.getEntityWorld().getRegistryKey() == Extras.deathWorld;
-        String label = "Смерть: нет метки";
-        if (here) {
-            double dx = at.x - client.player.getX(), dz = at.z - client.player.getZ();
-            double turn = net.minecraft.util.math.MathHelper.wrapDegrees(
-                    Math.toDegrees(Math.atan2(-dx, dz)) - client.player.getYaw());
-            String where = Math.abs(turn) <= 45 ? "впереди" : Math.abs(turn) >= 135 ? "сзади" : turn > 0 ? "справа" : "слева";
-            label = "Смерть: " + Math.round(Math.hypot(dx, dz)) + " м, " + where;
-        }
-        line(g, "deathpoint", label, g.getScaledWindowWidth() / 2 - 60, 26, Modules.on("deathpoint") && (here || editing));
     }
 
     private static void fps(DrawContext g, MinecraftClient client) {

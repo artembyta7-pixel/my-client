@@ -23,6 +23,7 @@ final class Fight {
         HITS.put(target, System.currentTimeMillis());
         HEALTH.putIfAbsent(target, target.getHealth());
         if (Modules.on("sparks")) World3D.sparks(client, target);
+        if (Modules.on("hitbubble")) World3D.bubble(client, target);
         if (Modules.on("hitsound") && (Modules.num("hitsound", "who") == 1 || target instanceof PlayerEntity)) play(client);
     }
 

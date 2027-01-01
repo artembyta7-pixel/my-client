@@ -20,6 +20,12 @@ public class InGameHudMixin {
         if (Modules.on("streamer")) ci.cancel();
     }
 
+    /** «Scope Overlay»: без чёрной рамки подзорной трубы. */
+    @Inject(method = "renderSpyglassOverlay", at = @At("HEAD"), cancellable = true)
+    private void myclient$noScope(DrawContext g, float scale, CallbackInfo ci) {
+        if (Modules.on("scope")) ci.cancel();
+    }
+
     @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
     private void myclient$crosshair(DrawContext g, RenderTickCounter counter, CallbackInfo ci) {
         if (!Modules.on("crosshair")) return;

@@ -15,7 +15,7 @@ public final class MenuScreen extends Frame {
 
     private record Card(Module module, float x, float y, float height, boolean open) {}
 
-    private static Module.Category category = Module.Category.PVP;
+    private static Module.Category category = Module.Category.VISUAL;
     private static final java.util.Set<String> OPEN = new java.util.HashSet<>();
 
     private final Screen parent;

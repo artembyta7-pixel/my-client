@@ -24,7 +24,11 @@
     "InGameHudMixin",
     "HeldItemRendererMixin",
     "OverlayMixin",
-    "FogDistanceMixin"
+    "FogDistanceMixin",
+    "OverlayTextureAccessor",
+    "SwingMixin",
+    "LockSlotMixin",
+    "SlotMixin"
   ],
   "injectors": {
     "defaultRequire": 1

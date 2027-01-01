@@ -3,14 +3,13 @@ package dev.myclient;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Простые удобства: приближение, время суток, подобранные предметы, место смерти. Всё только на экране. */
+/** Простые удобства: приближение, время суток, подобранные предметы. Всё только на экране. */
 public final class Extras {
     private Extras() {}
 
@@ -20,10 +19,6 @@ public final class Extras {
     static final List<Pickup> PICKUPS = new ArrayList<>();
     private static Map<Item, Integer> before;
     private static Object owner;
-
-    static Vec3d death;
-    static Object deathWorld;
-    private static boolean dead;
 
     /** Во сколько раз сейчас приближено: плавно доезжает, пока клавиша зажата. */
     public static float zoom() {
@@ -66,22 +61,36 @@ public final class Extras {
         return text.contains(name) ? net.minecraft.text.Text.literal(text.replace(name, "Стример")) : message;
     }
 
+    private static int painted;
+
+    /** «Hit Color»: строки вспышки урона перекрашиваются; альфа — сколько остаётся своего цвета. */
+    private static void hitColor(MinecraftClient client) {
+        int want = 0xB2FF0000;
+        if (Modules.on("hitcolor")) {
+            want = new int[]{0x90FFFFFF, 0x992F6BFF, 0x999B4DFF, 0x99FFD83D}[(int) Modules.num("hitcolor", "color")];
+        }
+        if (painted == want) return;
+        var texture = ((dev.myclient.mixin.OverlayTextureAccessor) client.gameRenderer.getOverlayTexture()).myclient$texture();
+        var image = texture.getImage();
+        if (image == null) return;
+        for (int y = 0; y < 8; y++) {
+            for (int x = 0; x < 16; x++) image.setColorArgb(x, y, want);
+        }
+        texture.upload();
+        painted = want;
+    }
+
     static void tick(MinecraftClient client) {
+        hitColor(client);
         notices();
         var player = client.player;
         if (player == null) {
             before = null;
             owner = null;
             PICKUPS.clear();
-            death = null;
             return;
         }
         boolean now = player.isDead();
-        if (now && !dead) {
-            death = player.getEntityPos();
-            deathWorld = player.getEntityWorld().getRegistryKey();
-        }
-        dead = now;
         deadTicks = now ? deadTicks + 1 : 0;
         if (deadTicks == 20 && Modules.on("respawn")) {
             player.requestRespawn();

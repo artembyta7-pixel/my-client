@@ -447,6 +447,46 @@ public final class World3D {
         }
     }
 
+    private record Bubble(Vec3d at, long born) {}
+
+    private static final List<Bubble> BUBBLES = new ArrayList<>();
+
+    /** Точка удара: то, куда смотрит прицел, иначе середина цели. */
+    static void bubble(MinecraftClient client, LivingEntity target) {
+        var hit = client.crosshairTarget;
+        Vec3d at = hit != null && hit.getType() == net.minecraft.util.hit.HitResult.Type.ENTITY
+                ? hit.getPos() : target.getBoundingBox().getCenter();
+        BUBBLES.add(new Bubble(at, System.currentTimeMillis()));
+    }
+
+    /** Кольцо, повёрнутое к камере: растёт и гаснет. */
+    private static void bubbles(MinecraftClient client) {
+        long now = System.currentTimeMillis();
+        BUBBLES.removeIf(b -> now - b.born() > 450);
+        var camera = client.gameRenderer.getCamera();
+        double yaw = Math.toRadians(camera.getYaw()), pitch = Math.toRadians(camera.getPitch());
+        Vec3d right = new Vec3d(-Math.cos(yaw), 0, -Math.sin(yaw));
+        Vec3d up = new Vec3d(-Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), Math.cos(yaw) * Math.sin(pitch));
+        for (Bubble b : BUBBLES) {
+            float age = (now - b.born()) / 450f;
+            double r = 0.12 + age * 0.55;
+            for (int i = 0; i < 24; i++) {
+                double from = i * Math.PI / 12, to = from + Math.PI / 12;
+                neon(b.at().add(right.multiply(Math.cos(from) * r)).add(up.multiply(Math.sin(from) * r)),
+                        b.at().add(right.multiply(Math.cos(to) * r)).add(up.multiply(Math.sin(to) * r)), 1f - age, 2f);
+            }
+        }
+    }
+
+    /** Кольцо, парящее над головой. */
+    private static void nimbus(ClientPlayerEntity p, float tick) {
+        Vec3d c = p.getLerpedPos(tick);
+        double y = p.getHeight() + 0.38 + Math.sin((p.age + tick) * 0.1) * 0.04;
+        for (int i = 0; i < 24; i++) {
+            neon(around(c, 0.32, i * Math.PI / 12, y), around(c, 0.32, (i + 1) * Math.PI / 12, y), 1f, 2.5f);
+        }
+    }
+
     static void draw() {
         MinecraftClient client = MinecraftClient.getInstance();
         ClientPlayerEntity p = client.player;
@@ -461,8 +501,10 @@ public final class World3D {
             if (!client.options.getPerspective().isFirstPerson()) {
                 if (Modules.on("wings")) wings(p, tick);
                 if (Modules.on("aura")) aura(p, tick);
+                if (Modules.on("nimbus")) nimbus(p, tick);
             }
             if (Modules.on("overlay")) overlay(client);
+            if (Modules.on("hitbubble")) bubbles(client);
             if (Modules.on("preview")) preview(client);
         }
     }
