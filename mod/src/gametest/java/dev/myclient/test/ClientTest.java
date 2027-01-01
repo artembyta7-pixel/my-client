@@ -214,7 +214,7 @@ public class ClientTest implements FabricClientGameTest {
             context.waitTicks(10);
 
             // Nimbus, Hit Color, превью шалкера и подсветка предметов.
-            world.getServer().runCommand("give @p shulker_box[container=[{slot:0,item:{id:\\"minecraft:diamond\\",count:5}},{slot:13,item:{id:\\"minecraft:ender_pearl\\",count:3}}]]");
+            world.getServer().runCommand("give @p shulker_box[container=[{slot:0,item:{id:\"minecraft:diamond\",count:5}},{slot:13,item:{id:\"minecraft:ender_pearl\",count:3}}]]");
             world.getServer().runCommand("give @p totem_of_undying");
             context.runOnClient(client -> {
                 for (String id : new String[]{"nimbus", "hitbubble", "hitcolor", "animations", "scope", "highlighter", "lockslot",
