@@ -1,0 +1,40 @@
+[
+  {
+    "name": "sodium",
+    "version": "mc1.21.11-0.8.15-fabric",
+    "url": "https://cdn.modrinth.com/data/AANobbMI/versions/YDluZZCl/sodium-fabric-0.8.15%2Bmc1.21.11.jar",
+    "sha1": "16491ddd2d516aef2d1c59a018630883911e3ff4"
+  },
+  {
+    "name": "lithium",
+    "version": "mc1.21.11-0.21.4-fabric",
+    "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/Ow7wA0kG/lithium-fabric-0.21.4%2Bmc1.21.11.jar",
+    "sha1": "203bdcb26e97b3217b045e1182651a7d7b6462ec"
+  },
+  {
+    "name": "immediatelyfast",
+    "version": "1.14.5+1.21.11-fabric",
+    "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/cXgZrUSN/ImmediatelyFast-Fabric-1.14.5%2B1.21.11.jar",
+    "sha1": "1c5127e6096abc35e7b0aaac2204735e9d2368f1"
+  },
+  {
+    "name": "ferrite-core",
+    "version": "8.2.0-fabric",
+    "url": "https://cdn.modrinth.com/data/uXXizFIs/versions/Ii0gP3D8/ferritecore-8.2.0-fabric.jar",
+    "sha1": "c2e2f5e008f5bc9f401dfad8ca94909917006b65"
+  },
+  {
+    "name": "iris",
+    "version": "1.10.8+1.21.11-fabric",
+    "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/ka9PDlsN/iris-fabric-1.10.8%2Bmc1.21.11.jar",
+    "sha1": "acfbe6d065b6c35d85c14da04d35e073363f3acf"
+  },
+  {
+    "name": "MoonBeautiful",
+    "version": "r5.10.1",
+    "dir": "shaderpacks",
+    "file": "MoonBeautiful.zip",
+    "url": "https://cdn.modrinth.com/data/HVnmMxH1/versions/fokAwHpM/ComplementaryReimagined_r5.10.1.zip",
+    "sha1": "7fc947d1e7032616e39d6adf8a7c5e6fc171b807"
+  }
+]
