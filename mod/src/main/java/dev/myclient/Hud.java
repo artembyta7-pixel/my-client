@@ -94,8 +94,8 @@ final class Hud {
             key(g, "A", 2, 24, 20, o.leftKey.isPressed());
             key(g, "S", 23, 24, 20, o.backKey.isPressed());
             key(g, "D", 44, 24, 20, o.rightKey.isPressed());
-            key(g, "ЛКМ " + cpsLeft, 2, 44, 31, left);
-            key(g, "ПКМ " + cpsRight, 34, 44, 30, right);
+            key(g, "Л " + cpsLeft, 2, 44, 31, left);
+            key(g, "П " + cpsRight, 34, 44, 30, right);
             key(g, "Пробел", 2, 64, 62, o.jumpKey.isPressed());
         });
     }

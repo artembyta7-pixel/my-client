@@ -172,6 +172,19 @@ public class ClientTest implements FabricClientGameTest {
             world.getServer().runCommand("give @p ender_pearl 3");
             context.waitTicks(30);
             context.takeScreenshot("8a-hud");
+            // «Время суток» видно без своего неба.
+            context.runOnClient(client -> {
+                Modules.get("sky").enabled = false;
+                Modules.get("time").settings.get(0).set(0);
+            });
+            context.waitTicks(50);
+            context.takeScreenshot("8d-time-day");
+            context.runOnClient(client -> System.out.println("TIME " + client.world.getTimeOfDay()));
+            check(context, "своё время суток держится", () -> net.minecraft.client.MinecraftClient.getInstance().world.getTimeOfDay() == 6000);
+            context.runOnClient(client -> {
+                Modules.get("sky").enabled = true;
+                Modules.get("time").settings.get(0).set(1);
+            });
             context.getInput().holdKey(GLFW.GLFW_KEY_C);
             context.waitTicks(20);
             context.takeScreenshot("8b-zoom");
