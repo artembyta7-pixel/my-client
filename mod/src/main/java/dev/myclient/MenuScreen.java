@@ -34,7 +34,7 @@ public final class MenuScreen extends Frame {
         List<Card> cards = new ArrayList<>();
         float[] column = {TOP - scroll, TOP - scroll};
         for (Module m : Modules.all()) {
-            if (m.category != category) continue;
+            if (m.category != category || m.hidden) continue;
             boolean open = OPEN.contains(m.id) && !m.settings.isEmpty();
             float height = HEAD + (open ? m.settings.size() * ROW + 4 : 0);
             int side = column[0] <= column[1] ? 0 : 1;
@@ -79,9 +79,9 @@ public final class MenuScreen extends Frame {
         boolean over = inside(mx, my, c.x, c.y, CARD, c.height) && my >= TOP - 4 && my < BOTTOM;
         float lit = Anim.to("card." + m.id, over ? 1f : 0f, 15f);
         float on = Anim.to("on." + m.id, m.enabled ? 1f : 0f, 15f);
-        Glass.panel(g, c.x, c.y, CARD, c.height, 11, Draw.mix(0xB3000000, 0xCC1D1E22, Math.max(lit, on * 0.7f)), 1f);
-        text(g, m.name, c.x + 10, c.y + 7, Draw.mix(SOFT, WHITE, on));
-        small(g, m.description, c.x + 10, c.y + 21, MUTED);
+        Glass.clear(g, c.x, c.y, CARD, c.height, 15, Draw.mix(0x2E0A0C12, 0x52FFFFFF, Math.max(lit * 0.5f, on * 0.6f)), 1f);
+        text(g, m.name, c.x + 10, c.y + 7, WHITE);
+        small(g, m.description, c.x + 10, c.y + 21, SOFT);
         // Переключатель: белый — включено.
         float sx = c.x + CARD - 30, sy = c.y + 7;
         Draw.round(g, (int) sx, (int) sy, 20, 11, 5, Draw.mix(0xFF2A2B31, 0xFFF4F5F8, on));

@@ -130,8 +130,7 @@ public class ClientTest implements FabricClientGameTest {
             // Меню: карточки включаются настоящими кликами.
             menu(context);
             context.takeScreenshot("2-menu");
-            for (String id : new String[]{"sky", "particles", "hat", "tracking", "esp", "kill", "sparks", "rings", "trail",
-                    "overlay"}) {
+            for (String id : new String[]{"tracking", "esp", "kill", "sparks", "hitbubble"}) {
                 clickCard(context, id);
                 check(context, "включается " + id, () -> Modules.get(id).enabled);
             }
@@ -143,11 +142,17 @@ public class ClientTest implements FabricClientGameTest {
             }
             context.takeScreenshot("2b-hud");
             category(context, 2);
-            for (String id : new String[]{"swap", "hitsound", "preview"}) {
+            for (String id : new String[]{"swap", "hitsound"}) {
                 clickCard(context, id);
                 check(context, "включается " + id, () -> Modules.get(id).enabled);
             }
             context.takeScreenshot("2d-utilities");
+            // Убранные из меню функции включаются напрямую: их прежние проверки ниже остаются.
+            context.runOnClient(client -> {
+                for (String id : new String[]{"sky", "particles", "hat", "rings", "trail", "overlay", "preview"}) {
+                    Modules.get(id).enabled = true;
+                }
+            });
 
             category(context, 3);
             clickCard(context, "fps_hud");

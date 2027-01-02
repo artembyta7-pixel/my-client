@@ -59,7 +59,7 @@ abstract class Frame extends Screen {
     void button(DrawContext g, String id, String label, float x, float y, float w, float h, boolean selected, double mx, double my) {
         boolean over = inside(mx, my, x, y, w, h);
         float on = Anim.to(getClass().getSimpleName() + id, selected ? 1f : over ? 0.5f : 0f, 16f);
-        Glass.panel(g, x, y, w, h, h / 2, Draw.mix(0x99000000, 0xD9E6E8EE, selected ? on : on * 0.3f), 1f);
+        Glass.clear(g, x, y, w, h, h / 2, Draw.mix(0x24FFFFFF, 0xE6F4F6FA, selected ? on : on * 0.3f), 1f);
         text(g, label, x + (w - textWidth(label)) / 2, y + (h - 8) / 2, selected ? 0xFF08090C : over ? WHITE : SOFT);
     }
 
@@ -71,7 +71,7 @@ abstract class Frame extends Screen {
         if (client.world == null) g.fill(0, 0, width, height, 0xFF000000);
         else {
             applyBlur(g);
-            g.fill(0, 0, width, height, (int) (in * 0x8C) << 24);
+            g.fill(0, 0, width, height, (int) (in * 0x50) << 24);
         }
     }
 
@@ -82,7 +82,11 @@ abstract class Frame extends Screen {
         g.getMatrices().pushMatrix();
         g.getMatrices().translate(originX(), originY() + rise);
         g.getMatrices().scale(unit(), unit());
-        Sky.image(g, "panel", 0, 0, W, H, 1054, 583, WHITE);
+        // Два стеклянных листа: разделы слева, карточки справа.
+        Glass.clear(g, 8, 6, 106, H - 12, 24, 0x3CB8C0D0, 1f);
+        Glass.clear(g, 122, 6, W - 130, H - 12, 24, 0x3CB8C0D0, 1f);
+        Draw.moon(g, 61, 47, 19, 0xFFFFFFFF);
+        small(g, "MOON VISUALS", 61 - textWidth("MOON VISUALS") * 0.375f, 78, WHITE);
         content(g, mouseX(), mouseY());
         g.getMatrices().popMatrix();
     }

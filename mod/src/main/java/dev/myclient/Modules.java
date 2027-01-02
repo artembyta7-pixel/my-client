@@ -99,6 +99,14 @@ public final class Modules {
                 .choice("quality", "Качество", 0, "Быстро", "Средне", "Красиво")
                 .choice("blocks", "Блоки", 1, "Обычные", "Зеркальные"));
         add(new Module("fps_hud", "Показ FPS", "Кадры в секунду на экране", Category.OPT));
+
+        // Лишнее для ПвП убрано из меню и не включается.
+        for (String id : new String[]{"sky", "bright", "particles", "hat", "rings", "trail", "nimbus", "aura", "wings", "overlay",
+                "aspect", "time", "nofog", "hurtcam", "lowfire", "scope", "nametag", "watermark", "binds", "coords",
+                "saturation", "pickups", "damage", "ping", "notify", "preview", "highlighter", "shulker", "lockslot",
+                "streamer", "respawn"}) {
+            ALL.get(id).hidden = true;
+        }
     }
 
     /** Идёт запись options.txt: яркость в это время настоящая. */
@@ -134,7 +142,7 @@ public final class Modules {
             }
             for (Module m : ALL.values()) {
                 JsonElement e = root.get(m.id);
-                if (e == null || !e.isJsonObject()) continue;
+                if (m.hidden || e == null || !e.isJsonObject()) continue;
                 JsonObject o = e.getAsJsonObject();
                 if (o.has("key")) m.key = Math.max(0, Math.min(348, o.get("key").getAsInt()));
                 if (o.has("enabled")) m.enabled = o.get("enabled").getAsBoolean();

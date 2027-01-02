@@ -23,6 +23,20 @@ final class Glass {
         rim(g, x, y, w, h, r, alpha);
     }
 
+    /** Прозрачное стекло: без тёмного тела и тени, мягкий блик сверху и светлая кромка. */
+    static void clear(DrawContext g, float x, float y, float w, float h, float r, int tint, float alpha) {
+        if (alpha <= 0.01f || w <= 0 || h <= 0) return;
+        shade(g, x, y, w, h, r, scale(tint, alpha));
+        float shine = Math.min(h * 0.5f, 34);
+        for (int i = 0; i < 5; i++) {
+            int light = scale(0x06FFFFFF, alpha);
+            Draw.shade(g, x, y, w, shine * (5 - i) / 5f, r, light, light, true, false);
+        }
+        rim(g, x, y, w, h, r, alpha);
+        // Вторая, еле видная кромка внутри даёт толщину стекла.
+        rim(g, x + 1, y + 1, w - 2, h - 2, r - 1, alpha * 0.28f);
+    }
+
     private static void shade(DrawContext g, float x, float y, float w, float h, float r, int color) {
         Draw.shade(g, x, y, w, h, r, color, color, true, true);
     }

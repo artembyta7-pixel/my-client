@@ -240,18 +240,49 @@ final class Hud {
 
     private static void target(DrawContext g, MinecraftClient client, boolean editing) {
         var aimed = World3D.aimed();
-        String name = aimed != null ? aimed.getName().getString() : "Цель";
-        float health = aimed != null ? aimed.getHealth() : 20, max = aimed != null ? Math.max(1, aimed.getMaxHealth()) : 20;
-        String hp = String.format("%.1f / %.0f", health, max);
-        int w = Math.max(100, width(name) + width(hp) + 24);
-        element(g, "target", g.getScaledWindowWidth() / 2 - w / 2, g.getScaledWindowHeight() / 2 + 46, w, 28,
-                Modules.on("targethud") && (aimed != null || editing), () -> {
-            text(g, name, 7, 6, WHITE);
-            text(g, hp, w - 7 - width(hp), 6, MUTED);
-            g.fill(7, 19, w - 7, 22, 0x40FFFFFF);
-            g.fill(7, 19, 7 + Math.round((w - 14) * Math.min(1f, health / max)), 22, WHITE);
+        var shown = aimed != null ? aimed : editing ? client.player : null;
+        if (shown != null) last = shown;
+        var who = last;
+        if (who == null) return;
+        String name = who.getName().getString();
+        float health = who.getHealth() + who.getAbsorptionAmount(), max = Math.max(1, who.getMaxHealth());
+        String hp = String.format("%.1f", health);
+        float part = Math.min(1f, who.getHealth() / max);
+        int w = Math.max(136, width(name) + width(hp) + 62);
+        element(g, "target", g.getScaledWindowWidth() / 2 - w / 2, g.getScaledWindowHeight() / 2 + 40, w, 44,
+                Modules.on("targethud") && shown != null, () -> {
+            if (who instanceof net.minecraft.client.network.AbstractClientPlayerEntity other) {
+                net.minecraft.client.gui.PlayerSkinDrawer.draw(g, other.getSkin(), 7, 7, 30);
+            } else {
+                Draw.round(g, 7, 7, 30, 30, 8, 0x33FFFFFF);
+                String letter = name.isEmpty() ? "?" : name.substring(0, 1);
+                text(g, letter, 22 - width(letter) / 2, 18, WHITE);
+            }
+            text(g, name, 45, 7, WHITE);
+            text(g, hp, w - 8 - width(hp), 7, WHITE);
+            // Броня цели.
+            int at = 45;
+            for (var slot : new net.minecraft.entity.EquipmentSlot[]{net.minecraft.entity.EquipmentSlot.HEAD,
+                    net.minecraft.entity.EquipmentSlot.CHEST, net.minecraft.entity.EquipmentSlot.LEGS,
+                    net.minecraft.entity.EquipmentSlot.FEET, net.minecraft.entity.EquipmentSlot.MAINHAND}) {
+                ItemStack stack = who.getEquippedStack(slot);
+                if (stack.isEmpty()) continue;
+                g.getMatrices().pushMatrix();
+                g.getMatrices().translate(at, 17);
+                g.getMatrices().scale(0.75f, 0.75f);
+                g.drawItem(stack, 0, 0);
+                g.getMatrices().popMatrix();
+                at += 13;
+            }
+            int bar = w - 53;
+            float now = Anim.to("target.hp", part, 14f), trail = Anim.to("target.trail", part, 3.5f);
+            Draw.round(g, 45, 32, bar, 5, 2, 0x33FFFFFF);
+            Draw.round(g, 45, 32, Math.round(bar * Math.max(now, trail)), 5, 2, 0x70FFFFFF);
+            Draw.round(g, 45, 32, Math.round(bar * now), 5, 2, WHITE);
         });
     }
+
+    private static net.minecraft.entity.LivingEntity last;
 
     /** Броня и предметы в руках с остатком прочности. */
     private static void durability(DrawContext g, MinecraftClient client, boolean editing) {

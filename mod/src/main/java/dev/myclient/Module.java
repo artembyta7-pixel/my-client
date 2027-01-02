@@ -39,6 +39,8 @@ public final class Module {
     public final Category category;
     public final List<Setting> settings = new ArrayList<>();
     public boolean enabled;
+    /** Убрана из клиента: в меню её нет и настройки не читаются. */
+    boolean hidden;
     /** Клавиша функции (код GLFW), 0 — не назначена. */
     public int key;
 
